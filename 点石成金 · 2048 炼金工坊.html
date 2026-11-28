@@ -1,0 +1,2244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>点石成金 · 2048 炼金工坊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e3eae5; --panel: #f4f7f3; --panel-2: #e9efea; --ink: #1d2926; --muted: #5a6b66; --line: #c6d2cb;
+  --brass: #87600f; --brass-hi: #c8952c; --patina: #2a7666; --patina-soft: #d3e6df; --danger: #a8323a;
+  --board: #26372f; --board-well: #1d2b25; --cellbg: rgba(255,255,255,.075); --shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 8px 24px -16px rgba(20,40,35,.45);
+  --on-brass: #fff8e6;
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16201c; --panel: #1e2b27; --panel-2: #243430; --ink: #e8e4d6; --muted: #97a9a2; --line: #33463e;
+    --brass: #e2b24e; --brass-hi: #f2cb6c; --patina: #63bca8; --patina-soft: #20413a; --danger: #e9737a;
+    --board: #101a16; --board-well: #0b1310; --cellbg: rgba(255,255,255,.05); --shadow: 0 10px 30px -18px rgba(0,0,0,.8);
+    --on-brass: #1c1400;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16201c; --panel: #1e2b27; --panel-2: #243430; --ink: #e8e4d6; --muted: #97a9a2; --line: #33463e;
+  --brass: #e2b24e; --brass-hi: #f2cb6c; --patina: #63bca8; --patina-soft: #20413a; --danger: #e9737a;
+  --board: #101a16; --board-well: #0b1310; --cellbg: rgba(255,255,255,.05); --shadow: 0 10px 30px -18px rgba(0,0,0,.8);
+  --on-brass: #1c1400;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+.num { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1; }
+.serif { font-family: "Noto Serif SC", "Songti SC", "STSong", serif; }
+:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+
+/* ---------- 顶栏 ---------- */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 24px; letter-spacing: .12em; margin: 0; line-height: 1; }
+.brand small { color: var(--muted); font-size: 12px; }
+.wallet { display: flex; align-items: baseline; gap: 10px; }
+.wallet .amt { font-size: 30px; font-weight: 700; color: var(--brass); line-height: 1; }
+.wallet .rate { color: var(--muted); font-size: 14px; }
+.chips { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+.chip { display: flex; align-items: baseline; gap: 5px; color: var(--muted); }
+.chip b { color: var(--ink); font-weight: 600; }
+.chip[hidden] { display: none; }
+.cloud { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.cloud i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.cloud.ok i { background: var(--patina); }
+.cloud.err i { background: var(--danger); }
+
+/* ---------- 主体布局 ---------- */
+.main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 24px; padding: 18px 20px 40px; max-width: 1320px; margin: 0 auto; align-items: start; }
+.left { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.right { position: sticky; top: 70px; max-height: calc(100vh - 86px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
+@media (max-width: 920px) {
+  .main { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 40px; gap: 14px; }
+  .right { position: static; max-height: none; }
+  .top { padding: 8px 12px; gap: 10px 14px; }
+  .brand h1 { font-size: 20px; }
+  .wallet .amt { font-size: 24px; }
+}
+
+/* ---------- 状态条 ---------- */
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.strip > div { background: var(--panel); padding: 8px 12px; min-width: 0; }
+.strip .k { font-size: 12px; color: var(--muted); }
+.strip .v { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip .v small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+@media (max-width: 520px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- 棋盘 ---------- */
+.board-wrap { position: relative; margin: 0 auto; width: 100%; }
+.board {
+  position: relative; width: 100%; background: var(--board); border-radius: 14px; padding: 8px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.25) inset, 0 18px 40px -24px rgba(0,0,0,.6);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.board.in-chal { box-shadow: 0 0 0 2px var(--danger) inset, 0 18px 40px -24px rgba(0,0,0,.6); }
+.grid, .tiles, .chainsvg, .fx { position: absolute; inset: 8px; }
+.grid { display: grid; }
+.grid span { margin: 4px; border-radius: 8px; background: var(--cellbg); }
+.tile { position: absolute; left: 0; top: 0; padding: 4px; will-change: transform; transition: transform 95ms ease-out; }
+.board.fast .tile { transition: none; }
+.face {
+  width: 100%; height: 100%; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; overflow: hidden; line-height: 1; box-shadow: 0 -2px 0 rgba(0,0,0,.18) inset, 0 1px 0 rgba(255,255,255,.22) inset;
+}
+.face .v { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: calc(var(--cell) * .34); letter-spacing: -.02em; }
+.face .v.d4 { font-size: calc(var(--cell) * .28); }
+.face .v.d5 { font-size: calc(var(--cell) * .23); }
+.face .v sup { font-size: .55em; vertical-align: .55em; margin-left: .04em; }
+.face .n { font-family: "Noto Serif SC", serif; font-weight: 600; font-size: max(9px, calc(var(--cell) * .14)); opacity: .82; margin-top: calc(var(--cell) * .05); }
+.tile.gild .face { box-shadow: 0 0 0 3px #f2c75a inset, 0 0 14px rgba(242,199,90,.55) inset; }
+.tile.gild .face::after { content: "✦"; position: absolute; top: 3px; right: 5px; font-size: max(9px, calc(var(--cell) * .14)); color: #ffe7a0; text-shadow: 0 0 4px rgba(0,0,0,.5); }
+.tile.spawn .face { animation: spawn 160ms ease-out; }
+.tile.pop .face { animation: pop 180ms ease-out; }
+.board.fast .tile .face { animation: none !important; }
+.tile.gone { z-index: 0; }
+@keyframes spawn { from { transform: scale(.2); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.board.smelt { box-shadow: 0 0 0 2px #e36a2e inset; cursor: crosshair; }
+.board.smelt .tile .face:hover { filter: brightness(1.15) saturate(1.2); box-shadow: 0 0 0 3px #ff8a3d inset; }
+.tile.wild .face { background: radial-gradient(circle at 50% 40%, #fff6d0, #b88ae8 70%); color: #2a1440; }
+.tile.sand .face { background: linear-gradient(#e9d9a8, #c8a85c); color: #3d2c06; }
+.tile.rock .face { background: repeating-linear-gradient(135deg, #4b4f52 0 6px, #3e4245 6px 12px); color: #b9bfc3; }
+.tile.sand .face .v, .tile.wild .face .v, .tile.rock .face .v { font-size: calc(var(--cell) * .34); font-family: inherit; }
+.chainsvg { pointer-events: none; overflow: visible; }
+.chainsvg polyline { fill: none; stroke: var(--brass-hi); stroke-width: .07; stroke-linecap: round; stroke-linejoin: round; opacity: .85; filter: drop-shadow(0 0 .05px rgba(0,0,0,.6)); }
+.chainsvg circle { fill: var(--brass-hi); }
+.fx { pointer-events: none; overflow: visible; }
+.float { position: absolute; transform: translate(-50%, -50%); font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 15px; color: #ffe39a; text-shadow: 0 1px 2px rgba(0,0,0,.8); animation: floatup 900ms ease-out forwards; white-space: nowrap; }
+.float.ember { color: #ff9c6b; }
+@keyframes floatup { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -42px; } }
+.jam-veil { position: absolute; inset: 8px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.jam-veil span { background: rgba(10,16,14,.78); color: #f3e6c4; padding: 8px 14px; border-radius: 10px; font-size: 14px; }
+
+.meteor {
+  position: absolute; z-index: 6; width: 54px; height: 54px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+  background: radial-gradient(circle at 35% 35%, #fff7d6, #ffc94a 40%, #e2701e 75%, transparent 76%);
+  box-shadow: 0 0 22px 6px rgba(255,190,80,.55); animation: drift 13s linear forwards;
+}
+.meteor::after { content: ""; position: absolute; right: 40px; top: 22px; width: 70px; height: 10px; border-radius: 10px; background: linear-gradient(to left, rgba(255,200,90,.7), transparent); }
+@keyframes drift { from { left: -60px; top: 12%; } to { left: calc(100% + 60px); top: 64%; } }
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; } .tile .face { animation: none !important; } .float { animation-duration: 1ms; }
+  .meteor { animation: none; left: calc(50% - 27px); top: 8px; }
+}
+
+/* ---------- 操作按钮 ---------- */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px; line-height: 1.2; min-height: 38px;
+}
+.btn:hover:not(:disabled) { border-color: var(--patina); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.on { background: var(--patina); border-color: var(--patina); color: #fff; }
+.btn.hot { background: #d9651f; border-color: #d9651f; color: #fff; }
+.btn.primary { background: var(--brass-hi); border-color: var(--brass-hi); color: #241800; font-weight: 600; }
+.btn.danger { color: var(--danger); }
+.btn.pulse { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(217,101,31,.25); } }
+.hint { font-size: 12px; color: var(--muted); margin-left: auto; }
+.arrows { display: none; gap: 6px; }
+@media (hover: none) { .hint { display: none; } }
+
+/* ---------- 目标卡 / 倍率 ---------- */
+.goal { border: 1px solid var(--line); border-left: 4px solid var(--brass-hi); background: var(--panel); border-radius: 10px; padding: 10px 14px; }
+.goal .t { font-weight: 600; }
+.goal .s { color: var(--muted); font-size: 13px; }
+.goal .bar { height: 5px; background: var(--panel-2); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+.goal .bar i { display: block; height: 100%; background: var(--brass-hi); width: 0; transition: width .4s; }
+.chal-banner { border: 1px solid var(--danger); color: var(--ink); background: var(--panel); border-radius: 10px; padding: 8px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.chal-banner b { color: var(--danger); }
+details.mult { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 8px 14px; font-size: 14px; }
+details.mult summary { cursor: pointer; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; margin-top: 6px; }
+.kv span:nth-child(odd) { color: var(--muted); }
+.kv span:nth-child(even) { text-align: right; }
+
+/* ---------- 右侧面板 ---------- */
+.tabs { display: flex; gap: 2px; overflow-x: auto; padding: 8px 8px 0; border-bottom: 1px solid var(--line); scrollbar-width: none; flex-shrink: 0; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { border: 0; background: none; padding: 8px 9px 9px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; font-size: 14px; position: relative; }
+.tab.act { color: var(--ink); border-bottom-color: var(--brass-hi); font-weight: 600; }
+.tab .dot { position: absolute; top: 6px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--brass-hi); }
+.pane { overflow-y: auto; padding: 12px 14px 18px; flex: 1; min-height: 0; }
+.pane h3 { font-family: "Noto Serif SC", serif; font-size: 15px; font-weight: 600; margin: 14px 0 6px; color: var(--muted); }
+.pane h3:first-child { margin-top: 2px; }
+.pane p.note { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+.row { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .m { flex: 1; min-width: 0; }
+.row .nm { font-weight: 600; }
+.row .nm .lv { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+.row .ef { font-size: 13px; }
+.row .nx { font-size: 12px; color: var(--muted); }
+.buy {
+  flex-shrink: 0; min-width: 96px; border: 1px solid var(--brass-hi); background: transparent; border-radius: 9px; padding: 6px 10px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; line-height: 1.25; font-size: 13px;
+}
+.buy b { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 14px; }
+.buy.can { background: var(--brass-hi); color: #241800; }
+.buy:disabled { border-color: var(--line); color: var(--muted); cursor: not-allowed; background: transparent; }
+.buy.max { border-color: var(--line); color: var(--muted); }
+.ab { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 3px; cursor: pointer; flex-shrink: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 4px 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.seg button.act { background: var(--patina); color: #fff; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel-2); margin-bottom: 10px; }
+.card .big { font-size: 22px; font-weight: 700; color: var(--brass); }
+.row2 { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.prog { height: 6px; background: var(--panel); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.prog i { display: block; height: 100%; background: var(--patina); }
+.relics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.relic { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--panel-2); display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.relic .rn { font-family: "Noto Serif SC", serif; font-weight: 600; font-size: 14px; }
+.relic.r1 { border-color: #4f8cc9; } .relic.r2 { border-color: #c98a2c; box-shadow: 0 0 0 1px #c98a2c inset; }
+.relic .rr { font-size: 11px; color: var(--muted); }
+.relic.eq { background: var(--patina-soft); }
+.relic.unk { opacity: .55; }
+.relic button { margin-top: auto; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+.ach { border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; font-size: 12px; color: var(--muted); }
+.ach b { display: block; font-family: "Noto Serif SC", serif; font-size: 13px; color: var(--muted); font-weight: 600; }
+.ach.ok { background: var(--patina-soft); border-color: var(--patina); color: var(--ink); }
+.ach.ok b { color: var(--ink); }
+.chal { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--panel-2); }
+.chal.cur { border-color: var(--danger); }
+.chal .cn { font-family: "Noto Serif SC", serif; font-weight: 600; font-size: 15px; }
+.chal .pips { display: flex; gap: 4px; margin: 6px 0; }
+.chal .pips span { flex: 1; text-align: center; font-size: 12px; border-radius: 6px; padding: 2px 0; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+.chal .pips span.ok { background: var(--patina); color: #fff; border-color: var(--patina); }
+.lb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lb td, .lb th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+.lb th { color: var(--muted); font-weight: 400; font-size: 12px; }
+.lb tr.me td { background: var(--patina-soft); }
+.lb img { width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+.lb td.r { text-align: right; }
+textarea.save { width: 100%; height: 80px; font: 12px/1.4 ui-monospace, Menlo, monospace; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+
+/* ---------- 弹窗 / 提示 ---------- */
+.modal-back { position: fixed; inset: 0; background: rgba(8,14,12,.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.modal { background: var(--panel); color: var(--ink); border-radius: 16px; max-width: 460px; width: 100%; padding: 20px 22px; border: 1px solid var(--line); box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); max-height: 86vh; overflow-y: auto; }
+.modal h2 { font-family: "Noto Serif SC", serif; font-weight: 900; margin: 0 0 10px; font-size: 22px; letter-spacing: .04em; }
+.modal .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.modal .bigline { font-size: 28px; color: var(--brass); font-weight: 700; }
+.toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; align-items: center; display: flex; flex-direction: column; gap: 6px; max-width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+.toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--patina); border-radius: 10px; padding: 8px 12px; font-size: 13px; box-shadow: 0 10px 30px -14px rgba(0,0,0,.5); animation: tin .25s ease-out; }
+.toast.gold { border-left-color: var(--brass-hi); }
+.toast.bad { border-left-color: var(--danger); }
+.toast b { font-family: "Noto Serif SC", serif; }
+@keyframes tin { from { transform: translateY(8px); opacity: 0; } }
+
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>点石成金</h1><small>2048 炼金工坊</small></div>
+  <div class="wallet"><span class="amt num" id="goldAmt">0</span><span class="rate num" id="goldRate">每秒 +0</span></div>
+  <div class="chips">
+    <span class="chip" id="cPs" hidden>贤者石 <b class="num" id="cPsV">0</b></span>
+    <span class="chip" id="cAe" hidden>以太 <b class="num" id="cAeV">0</b></span>
+    <span class="chip" id="cEm" hidden>余烬 <b class="num" id="cEmV">0</b></span>
+  </div>
+  <div class="cloud" id="cloud"><i></i><span>本地存档</span></div>
+</header>
+<main class="main">
+  <section class="left" aria-label="棋盘">
+    <div class="strip">
+      <div><div class="k">最高方块</div><div class="v" id="stBest">—</div></div>
+      <div><div class="k">共鸣链</div><div class="v num" id="stChain">—</div></div>
+      <div><div class="k">连击</div><div class="v num" id="stCombo">0</div></div>
+      <div><div class="k">傀儡</div><div class="v" id="stBot">未唤醒</div></div>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board" aria-label="2048 棋盘，用方向键或滑动操作">
+        <div class="grid" id="grid"></div>
+        <svg class="chainsvg" id="chainSvg" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="tiles" id="tiles"></div>
+        <div class="fx" id="fx" aria-hidden="true"></div>
+        <div class="jam-veil" id="jamVeil" hidden><span>棋盘卡死了，点「疏通」继续</span></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnBot" disabled><span id="btnBotT">傀儡未唤醒</span></button>
+      <button class="btn" id="btnSmelt"><span id="btnSmeltT">熔炼模式</span></button>
+      <button class="btn hot" id="btnJam" hidden>疏通棋盘</button>
+      <span class="hint">方向键 / WASD / 在棋盘上滑动</span>
+    </div>
+    <div class="chal-banner" id="chalBanner" hidden><span id="chalBannerT"></span></div>
+    <div class="goal"><div class="t" id="goalT"></div><div class="s" id="goalS"></div><div class="bar"><i id="goalBar"></i></div></div>
+    <details class="mult" id="multBox"><summary>产出倍率明细</summary><div class="kv" id="multKv"></div></details>
+  </section>
+  <aside class="right" aria-label="工坊面板">
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <div class="pane" id="pane"></div>
+  </aside>
+</main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>
+/* ===== 点石成金 · 核心逻辑（纯逻辑，无 DOM） ===== */
+(function (root) {
+'use strict';
+let rand = Math.random;
+
+/* ---------- 常量 ---------- */
+const BOARD_SIZES = [[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[7,8],[8,8]];
+const TIER_NAMES = ['', '铅','锡','铁','铜','汞','银','金','琥珀','翡翠','青金','红玉','紫晶','黑曜','星铁','月华','日精','星云','以太','虚空','贤者石','混沌','创世','永劫','无相','太一','鸿蒙','归墟','元初','太初','宇宙卵'];
+const MAX_BOT_RATE = 200;
+const REFORGE_TIER = 11, ASCEND_TIER = 20, FINAL_TIER = 30;
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function pow2(t) { return t <= 13 ? String(Math.pow(2, t)) : '2' + String(t).split('').map(c => SUPS[+c]).join(''); }
+function tierName(t) { if (t <= 0) return ''; return t < TIER_NAMES.length ? TIER_NAMES[t] : '超越' + (t - 30); }
+
+/* ---------- 数字格式 ---------- */
+const CN_UNITS = ['', '万','亿','兆','京','垓','秭','穰','沟','涧','正','载','极'];
+const opts = { fmt: 'cn' };
+function sci(x) { let e = Math.floor(Math.log10(x)); let m = x / Math.pow(10, e); if (m >= 9.995) { m /= 10; e++; } return m.toFixed(2) + 'e' + e; }
+function fmt(x) {
+  if (x === undefined || x === null || isNaN(x)) return '0';
+  if (!isFinite(x)) return '∞';
+  if (x < 0) return '-' + fmt(-x);
+  if (x < 1e4) { if (x < 10 && x !== Math.floor(x)) return (Math.floor(x * 10) / 10).toString(); return Math.floor(x).toString(); }
+  if (opts.fmt === 'sci') return sci(x);
+  let i = Math.floor(Math.log10(x) / 4);
+  if (i >= CN_UNITS.length) return sci(x);
+  let m = x / Math.pow(10, 4 * i);
+  if (m >= 9999.5) { i++; m /= 1e4; if (i >= CN_UNITS.length) return sci(x); }
+  return (m < 10 ? m.toFixed(2) : m < 100 ? m.toFixed(1) : Math.floor(m).toString()) + CN_UNITS[i];
+}
+function fmtTime(s) {
+  s = Math.max(0, Math.floor(s));
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  if (d > 0) return d + '天' + h + '时';
+  if (h > 0) return h + '时' + String(m).padStart(2, '0') + '分';
+  if (m > 0) return m + '分' + String(sec).padStart(2, '0') + '秒';
+  return sec + '秒';
+}
+function pct(x) { return (Math.round(x * 1000) / 10) + '%'; }
+function xm(x) { return '×' + (x < 1000 ? (Math.round(x * 100) / 100) : fmt(x)); }
+
+/* ---------- 金币升级（每次重铸重置） ---------- */
+const UPG = [
+  { id: 'furnace', g: '产出', name: '炉火纯青', max: Infinity, cost: L => 30 * Math.pow(5, L),
+    eff: (L) => '金币产出 ' + xm(Math.pow(1.25, L)), next: '每级产出 ×1.25' },
+  { id: 'touch', g: '产出', name: '妙手', max: 10, cost: L => 150 * Math.pow(3, L),
+    eff: (L) => '手动滑动得 ' + (0.5 + 0.25 * L) + ' 秒产出', next: '每级 +0.25 秒' },
+  { id: 'echo', g: '产出', name: '合成余韵', max: 20, cost: L => 800 * Math.pow(3.4, L),
+    eff: (L) => '每次合成得新方块 ' + (0.25 * L) + ' 秒产出', next: '每级 +0.25 秒' },
+  { id: 'resonance', g: '产出', name: '共鸣链', max: 12, cost: L => 2000 * Math.pow(4.5, L),
+    eff: (L) => '链上每节 +' + (4 * L) + '% 产出', next: '相邻且逐级递减的方块连成链；每级每节 +4%' },
+  { id: 'combo', g: '产出', name: '连击', max: 10, cost: L => 8000 * Math.pow(4, L),
+    eff: (L) => '每层连击 +' + (0.5 * L) + '% 产出', next: '连续合成叠加连击；三步不合成则清零' },
+  { id: 'comboCap', g: '产出', name: '连击上限', max: 9, cost: L => 1e5 * Math.pow(8, L), req: S => (S.up.combo || 0) > 0,
+    eff: (L) => '连击上限 +' + (10 * L), next: '每级 +10 层' },
+
+  { id: 'golem', g: '傀儡', name: '炼金傀儡', max: 1, cost: () => 100,
+    eff: (L) => L ? '傀儡已就位' : '尚未唤醒', next: '自动替你滑动（可随时开关）' },
+  { id: 'clock', g: '傀儡', name: '发条齿轮', max: 23, cost: L => 300 * Math.pow(4.2, L), req: S => S.up.golem > 0,
+    eff: (L) => '傀儡速度 ' + xm(Math.pow(1.17, L)), next: '每级 ×1.17' },
+  { id: 'mind', g: '傀儡', name: '傀儡心智', max: 3, cost: L => [3000, 1e7, 1e12][L], req: S => S.up.golem > 0,
+    eff: (L) => '策略：' + ['乱走', '守角', '权衡', '深算'][L], next: '更聪明的走法，更少卡死' },
+  { id: 'unclog', g: '傀儡', name: '自动疏通', max: 1, cost: () => 2000, req: S => S.up.golem > 0,
+    eff: (L) => L ? '卡死时自动熔掉最低级方块' : '未购买', next: '棋盘卡死时傀儡自动疏通' },
+
+  { id: 'expand', g: '棋盘', name: '扩建工坊', max: 8, cost: L => [5e3, 2e6, 1e9, 1e12, 1e16, 1e20, 1e25, 1e30][L],
+    eff: (L) => '棋盘 ' + BOARD_SIZES[L][0] + '×' + BOARD_SIZES[L][1], next: '棋盘再扩一行或一列；超过 6×6 需研究「空间折叠」' },
+  { id: 'soil', g: '棋盘', name: '沃土', max: 15, cost: L => 300 * Math.pow(3.6, L),
+    eff: (L) => '高一级新方块 ' + (3 * L) + '%', next: '每级 +3%' },
+  { id: 'twin', g: '棋盘', name: '双生', max: 12, cost: L => 3000 * Math.pow(4.2, L),
+    eff: (L) => '额外生成一块 ' + (4 * L) + '%', next: '每级 +4%' },
+  { id: 'shift', g: '棋盘', name: '嬗变基底', max: 4, cost: L => [1e10, 1e16, 1e23, 1e31][L],
+    eff: (L) => '新方块 +' + L + ' 级', next: '所有新生成的方块提升一级' },
+
+  { id: 'smelt', g: '炼成', name: '熔炼术', max: 15, cost: L => 1000 * Math.pow(3, L),
+    eff: (L) => '熔炼得 ' + fmt(20 * Math.pow(1.6, L)) + ' 秒产出', next: '每级 ×1.6；紫晶以上的方块还会留下余烬' },
+  { id: 'cascade', g: '炼成', name: '连锁反应', max: 10, cost: L => 1e5 * Math.pow(5, L),
+    eff: (L) => '再次合成概率 ' + (5 * L) + '%', next: '刚合成的方块可在同一步继续合成' },
+  { id: 'gild', g: '炼成', name: '点金', max: 10, cost: L => 5e4 * Math.pow(4.5, L),
+    eff: (L) => '镀金新方块 ' + L + '%', next: '镀金方块产出 ×3，合成后仍保留镀金' },
+  { id: 'wild', g: '炼成', name: '万能之种', max: 8, cost: L => 5e5 * Math.pow(6, L),
+    eff: (L) => '万能种 ' + (0.6 * L).toFixed(1) + '%', next: '万能种可与「基底+4」级以内的任意方块合成，使其升一级' },
+  { id: 'sand', g: '炼成', name: '时砂', max: 6, cost: L => 1e4 * Math.pow(4, L),
+    eff: (L) => '沙漏 ' + L + '%', next: '点击沙漏获得 60 秒产出；25 步后消散' },
+  { id: 'star', g: '炼成', name: '星引', max: 8, cost: L => 2e4 * Math.pow(5, L),
+    eff: (L) => '陨星频率 +' + (12 * L) + '%', next: '陨星划过时点击它获得奖励' },
+];
+const UPG_MAP = {}; UPG.forEach(u => UPG_MAP[u.id] = u);
+
+/* ---------- 研究（永久，计时） ---------- */
+const RES = [
+  { id: 'metal', name: '冶金学', max: 40, time: L => 90 * Math.pow(1.5, L), cost: L => 5e3 * Math.pow(22, L), eff: L => '产出 ' + xm(Math.pow(1.3, L)), next: '每级 ×1.3' },
+  { id: 'golemEng', name: '傀儡工学', max: 10, time: L => 240 * Math.pow(1.7, L), cost: L => 5e4 * Math.pow(40, L), eff: L => '傀儡速度 ' + xm(Math.pow(1.06, L)), next: '每级 ×1.06' },
+  { id: 'geo', name: '地脉', max: 11, time: L => 600 * Math.pow(1.6, L), cost: L => 2e4 * Math.pow(30, L), eff: L => '离线上限 ' + (2 + 2 * L) + ' 小时', next: '每级 +2 小时' },
+  { id: 'memory', name: '记忆合金', max: 10, time: L => 600 * Math.pow(1.8, L), cost: L => 1e5 * Math.pow(100, L), eff: L => '重铸起始金币 ' + (L ? fmt(Math.pow(10, 2 * L + 1)) : 0), next: '每级 ×100' },
+  { id: 'resono', name: '共振学', max: 15, time: L => 1200 * Math.pow(1.6, L), cost: L => 2e5 * Math.pow(40, L), eff: L => '共鸣链每节额外 +' + (2 * L) + '%', next: '每级 +2%' },
+  { id: 'transmute', name: '嬗变论', max: 15, time: L => 900 * Math.pow(1.6, L), cost: L => 1e6 * Math.pow(50, L), eff: L => '高两级新方块 ' + L + '%', next: '每级 +1%' },
+  { id: 'astro', name: '星象学', max: 10, time: L => 900 * Math.pow(1.6, L), cost: L => 1e6 * Math.pow(40, L), eff: L => '陨星奖励 ' + xm(Math.pow(1.3, L)), next: '每级 ×1.3' },
+  { id: 'slag', name: '炉渣学', max: 10, time: L => 1800 * Math.pow(1.65, L), cost: L => 1e7 * Math.pow(60, L), eff: L => '余烬 ' + xm(Math.pow(1.25, L)), next: '每级 ×1.25' },
+  { id: 'fold', name: '空间折叠', max: 4, time: L => [3, 8, 20, 48][L] * 3600, cost: L => [1e11, 1e15, 1e19, 1e23][L], eff: L => '扩建上限 ' + BOARD_SIZES[4 + L].join('×'), next: '解锁更大的棋盘' },
+];
+const RES_MAP = {}; RES.forEach(r => RES_MAP[r.id] = r);
+
+/* ---------- 贤者之道（贤者石，飞升重置） ---------- */
+const PSU = [
+  { id: 'core', name: '贤者之心', max: Infinity, cost: L => Math.ceil(Math.pow(4, L)), eff: L => '产出 ' + xm(Math.pow(2, L)), next: '每级 ×2' },
+  { id: 'ward', name: '石之加护', max: 5, cost: L => 3 * Math.pow(5, L), eff: L => '未花费的贤者石：产出 ×(1+石)^' + (0.5 + 0.02 * L).toFixed(2), next: '每级指数 +0.02' },
+  { id: 'golemMem', name: '傀儡铭刻', max: 8, cost: L => Math.ceil(Math.pow(2.5, L)), eff: L => L ? '保留傀儡、心智、疏通及 ' + (3 * L) + ' 级发条' : '重铸后傀儡需重新购买', next: '重铸后保留傀儡' },
+  { id: 'blueprint', name: '蓝图', max: 8, cost: L => 3 * Math.pow(3, L), eff: L => '重铸后保留 ' + L + ' 次扩建', next: '每级多保留一次扩建' },
+  { id: 'autobuy', name: '自动工匠', max: 1, cost: () => 5, eff: L => L ? '已解锁自动购买' : '未解锁', next: '工坊升级可勾选自动购买' },
+  { id: 'catalyst', name: '催化', max: 5, cost: L => 10 * Math.pow(100, L), eff: L => '贤者石获得 ' + xm(Math.pow(1.5, L)), next: '每级 ×1.5' },
+  { id: 'lab', name: '研究所扩建', max: 2, cost: L => [8, 300][L], eff: L => '研究槽 ' + (1 + L), next: '同时进行的研究 +1' },
+  { id: 'tome', name: '秘典', max: 8, cost: L => 6 * Math.pow(4, L), eff: L => '研究速度 ' + xm(Math.pow(1.15, L)), next: '每级 ×1.15' },
+  { id: 'shrine', name: '遗物龛', max: 3, cost: L => 15 * Math.pow(10, L), eff: L => '遗物槽 ' + (2 + L), next: '可装备的遗物 +1' },
+  { id: 'offline', name: '离线炼化', max: 4, cost: L => 4 * Math.pow(3, L), eff: L => '离线效率 ' + (25 + 25 * L) + '%', next: '每级 +25%' },
+  { id: 'inscribe', name: '基底铭文', max: 4, cost: L => 20 * Math.pow(5, L), eff: L => '重铸后保留 ' + L + ' 级嬗变基底', next: '每级多保留一级' },
+];
+const PSU_MAP = {}; PSU.forEach(u => PSU_MAP[u.id] = u);
+
+/* ---------- 以太矩阵（以太，永久） ---------- */
+const AEU = [
+  { id: 'eternal', name: '永恒之火', max: Infinity, cost: L => Math.ceil(Math.pow(2, L)), eff: L => '产出 ' + xm(Math.pow(3, L)), next: '每级 ×3' },
+  { id: 'keep', name: '石之记忆', max: 1, cost: () => 1, eff: L => L ? '飞升保留部分贤者之道' : '未解锁', next: '飞升时保留傀儡铭刻、蓝图、自动工匠、研究所扩建、遗物龛' },
+  { id: 'autoRef', name: '自动重铸', max: 1, cost: () => 2, eff: L => L ? '已解锁' : '未解锁', next: '收益达到设定倍数时自动重铸' },
+  { id: 'trial', name: '试炼之门', max: 1, cost: () => 3, eff: L => L ? '试炼已开启' : '未开启', next: '开启八项试炼，完成可得永久奖励' },
+  { id: 'psBoost', name: '贤者共鸣', max: 10, cost: L => 2 * Math.pow(3, L), eff: L => '贤者石获得 ' + xm(Math.pow(2, L)), next: '每级 ×2' },
+  { id: 'expo', name: '指数炼成', max: 10, cost: L => 3 * Math.pow(3, L), eff: L => '产出底数 ' + (3 + 0.04 * L).toFixed(2), next: '每级 +0.04（作用于每一级方块）' },
+  { id: 'twinGolem', name: '双子傀儡', max: 2, cost: L => 5 * Math.pow(5, L), eff: L => '傀儡速度 ' + xm(Math.pow(1.5, L)), next: '每级 ×1.5' },
+  { id: 'chrono', name: '时之秘仪', max: 4, cost: L => 4 * Math.pow(3, L), eff: L => '研究速度 ' + xm(Math.pow(1.25, L)), next: '每级 ×1.25' },
+  { id: 'origin', name: '起源', max: 6, cost: L => 20 * Math.pow(4, L), eff: L => '永久嬗变基底 +' + L, next: '每级永久 +1 级新方块' },
+  { id: 'starTrap', name: '引星阵', max: 1, cost: () => 6, eff: L => L ? '自动收集陨星（50%）' : '未解锁', next: '陨星出现时自动收集，奖励减半' },
+  { id: 'lab3', name: '第三研究台', max: 1, cost: () => 8, eff: L => L ? '研究槽 +1' : '未解锁', next: '同时进行的研究 +1' },
+];
+const AEU_MAP = {}; AEU.forEach(u => AEU_MAP[u.id] = u);
+
+/* ---------- 遗物 ---------- */
+const RARITY = ['寻常', '稀有', '传说'];
+const RELICS = [
+  { id: 'glove', r: 0, name: '炼金手套', d: L => '手动滑动收益 ×' + (1 + L) },
+  { id: 'hglass', r: 0, name: '破碎沙漏', d: L => '离线效率 +' + (15 * L) + '%' },
+  { id: 'lode', r: 0, name: '磁石', d: L => '陨星频率 +' + (15 * L) + '%' },
+  { id: 'cruc', r: 0, name: '坩埚', d: L => '熔炼金币 ×' + (1 + 0.5 * L) + '，余烬 +' + (20 * L) + '%' },
+  { id: 'quill', r: 0, name: '鹅毛笔', d: L => '研究速度 +' + (10 * L) + '%' },
+  { id: 'astrolabe', r: 0, name: '星盘', d: L => '连击上限 +' + (5 * L) },
+  { id: 'ouro', r: 1, name: '衔尾蛇环', d: L => '共鸣链每节 +' + (3 * L) + '%' },
+  { id: 'lens', r: 1, name: '曜石透镜', d: L => '镀金倍率 +' + L },
+  { id: 'cog', r: 1, name: '永动齿轮', d: L => '傀儡速度 +' + (10 * L) + '%' },
+  { id: 'prism', r: 1, name: '棱镜', d: L => '每层连击 +' + (0.3 * L).toFixed(1) + '%' },
+  { id: 'anvil', r: 1, name: '铁砧', d: L => '高一级新方块 +' + (2 * L) + '%' },
+  { id: 'mirror', r: 1, name: '双面镜', d: L => '额外生成 +' + (3 * L) + '%' },
+  { id: 'lamp', r: 1, name: '长明灯', d: L => '沙漏奖励 ×' + (1 + L) + '，且不再消散' },
+  { id: 'seed', r: 2, name: '世界树种', d: L => '万能种 +' + (0.5 * L).toFixed(1) + '%' + (L >= 3 ? '，合成 +2 级，可合成范围 +2' : '（3 级起合成 +2 级）') },
+  { id: 'crown', r: 2, name: '衰王冠冕', d: L => '最高级方块产出 ×' + (1 + L) },
+  { id: 'tinct', r: 2, name: '赤色酊剂', d: L => '贤者石获得 +' + (25 * L) + '%' },
+];
+const RELIC_MAP = {}; RELICS.forEach(r => RELIC_MAP[r.id] = r);
+const RELIC_MAX = 5;
+
+/* ---------- 试炼 ---------- */
+const CHAL = [
+  { id: 'oneway', name: '单行道', rule: '无法向上滑动。', goals: [20, 24, 28], reward: '共鸣链每节 +5%' },
+  { id: 'boulder', name: '顽石', rule: '每 12 步出现一块无法移动的顽石（熔炼可除）。', goals: [19, 23, 27], reward: '高一级新方块 +4%' },
+  { id: 'decay', name: '衰变', rule: '每 15 秒，最高级方块降一级。', goals: [19, 23, 27], reward: '傀儡速度 ×1.15' },
+  { id: 'lean', name: '贫矿', rule: '方块产出底数降为 2.2。', goals: [20, 24, 28], reward: '产出底数 +0.03' },
+  { id: 'cramped', name: '方寸', rule: '棋盘固定为 4×4。', goals: [18, 21, 24], reward: '产出 ×4' },
+  { id: 'mindless', name: '无心', rule: '傀儡只会乱走。', goals: [20, 24, 28], reward: '连击上限 +20' },
+  { id: 'famine', name: '饥荒', rule: '低于「基底 +4」级的方块不产出金币。', goals: [20, 24, 28], reward: '永久嬗变基底 +1' },
+  { id: 'allin', name: '孤注', rule: '不能熔炼或疏通，卡死即失败。', goals: [17, 20, 23], reward: '熔炼金币 ×3，余烬 ×2' },
+];
+const CHAL_MAP = {}; CHAL.forEach(c => CHAL_MAP[c.id] = c);
+
+/* ---------- 成就 ---------- */
+const ACH = [];
+(function buildAch() {
+  [[7, '点石成金'], [9, '翠色初成'], [11, '红玉之约'], [13, '黑曜深处'], [15, '月华如水'], [17, '星云孕育'], [20, '贤者之石'], [23, '永劫回响'], [26, '鸿蒙初判'], [30, '宇宙之卵']]
+    .forEach(([t, n]) => ACH.push({ id: 'tier' + t, name: n, desc: '合成 ' + tierName(t) + '（' + pow2(t) + '）', ok: S => S.best >= t }));
+  [[1e5, '小有积蓄'], [1e8, '富甲一方'], [1e12, '金山银海'], [1e16, '富可敌国'], [1e22, '金銮殿主'], [1e30, '金河倒悬'], [1e40, '星海金潮'], [1e52, '万古金身']]
+    .forEach(([g, n]) => ACH.push({ id: 'gold' + Math.round(Math.log10(g)), name: n, desc: '累计获得 ' + fmt(g) + ' 金币', ok: S => S.totalGold >= g }));
+  [[500, '初窥门径'], [5000, '熟能生巧'], [5e4, '行云流水'], [5e5, '千锤百炼'], [5e6, '永动之手']]
+    .forEach(([m, n]) => ACH.push({ id: 'moves' + m, name: n, desc: '累计滑动 ' + fmt(m) + ' 次', ok: S => S.stats.moves >= m }));
+  [[5, '小小共鸣'], [7, '七星连珠'], [9, '九曲连环'], [12, '登天之梯'], [16, '万象归一']]
+    .forEach(([c, n]) => ACH.push({ id: 'chain' + c, name: n, desc: '共鸣链达到 ' + c + ' 节', ok: S => S.stats.maxChain >= c }));
+  [[15, '连连看'], [40, '势如破竹'], [80, '连绵不绝'], [150, '万箭齐发']]
+    .forEach(([c, n]) => ACH.push({ id: 'combo' + c, name: n, desc: '连击达到 ' + c + ' 层', ok: S => S.stats.maxCombo >= c }));
+  [[1, '初次重铸'], [5, '炉火正旺'], [25, '百炼成钢'], [100, '熔炉之主']]
+    .forEach(([c, n]) => ACH.push({ id: 'ref' + c, name: n, desc: '熔炉重铸 ' + c + ' 次', ok: S => S.stats.reforges >= c }));
+  [[1, '羽化'], [3, '三登天阶'], [10, '十方飞升']]
+    .forEach(([c, n]) => ACH.push({ id: 'asc' + c, name: n, desc: '飞升 ' + c + ' 次', ok: S => S.stats.ascends >= c }));
+  [[2, '添砖加瓦'], [4, '六六大顺'], [6, '七七之境'], [8, '八方棋局']]
+    .forEach(([e, n]) => ACH.push({ id: 'board' + e, name: n, desc: '棋盘扩建到 ' + BOARD_SIZES[e].join('×'), ok: S => S.stats.maxExpand >= e }));
+  [[1, '寻宝人'], [6, '收藏家'], [12, '博物馆'], [16, '万宝归宗']]
+    .forEach(([c, n]) => ACH.push({ id: 'relic' + c, name: n, desc: '收集 ' + c + ' 种遗物', ok: S => Object.keys(S.relic.own).length >= c }));
+  [[1, '摘星'], [15, '追星者'], [60, '星辰收割']]
+    .forEach(([c, n]) => ACH.push({ id: 'met' + c, name: n, desc: '收集 ' + c + ' 颗陨星', ok: S => S.stats.meteors >= c }));
+  [[1, '初次熔炼'], [100, '熔炉常燃'], [1000, '焚尽万物']]
+    .forEach(([c, n]) => ACH.push({ id: 'smelt' + c, name: n, desc: '熔炼 ' + c + ' 个方块', ok: S => S.stats.smelts >= c }));
+  [[1, '入试炼'], [8, '试炼行者'], [24, '试炼大师']]
+    .forEach(([c, n]) => ACH.push({ id: 'chal' + c, name: n, desc: '完成 ' + c + ' 次试炼', ok: S => chalTotal(S) >= c }));
+  [[1, '格物'], [30, '博学'], [120, '通玄']]
+    .forEach(([c, n]) => ACH.push({ id: 'res' + c, name: n, desc: '完成 ' + c + ' 级研究', ok: S => resTotal(S) >= c }));
+  ACH.push({ id: 'sand10', name: '拾砂人', desc: '收集 10 个沙漏', ok: S => S.stats.sands >= 10 });
+  ACH.push({ id: 'jam', name: '柳暗花明', desc: '疏通一次卡死的棋盘', ok: S => S.stats.jams >= 1 });
+  ACH.push({ id: 'gildtop', name: '金玉其外', desc: '让最高级方块镀上金', ok: S => S.stats.gildTop >= 1 });
+  ACH.push({ id: 'wild1', name: '万能钥匙', desc: '用万能种完成一次合成', ok: S => S.stats.wilds >= 1 });
+})();
+function chalTotal(S) { let n = 0; for (const k in S.chal.done) n += S.chal.done[k]; return n; }
+function resTotal(S) { let n = 0; for (const k in S.res.lv) n += S.res.lv[k]; return n; }
+
+/* ---------- 状态 ---------- */
+function newState() {
+  const S = {
+    v: 1,
+    gold: 0, runGold: 0, totalGold: 0,
+    up: {}, ps: 0, psAsc: 0, psTotal: 0, psu: {},
+    ae: 0, aeTotal: 0, aeu: {},
+    res: { lv: {}, q: [] },
+    relic: { own: {}, eq: [], embers: 0, rolls: 0 },
+    ach: {},
+    chal: { cur: null, done: {}, t: 0 },
+    board: { r: 4, c: 4, cells: [] }, nid: 1,
+    run: { best: 0, moves: 0, merges: 0, time: 0 },
+    best: 0, bestAsc: 0,
+    combo: 0, dry: 0, comboT: 0,
+    bot: { on: true, acc: 0 },
+    auto: {}, autoRef: { on: false, x: 2 },
+    ev: { frenzy: 0, rush: 0 },
+    met: { next: 200, cur: null },
+    stats: { moves: 0, manual: 0, merges: 0, smelts: 0, meteors: 0, reforges: 0, ascends: 0, play: 0, maxCombo: 0, maxChain: 0, maxExpand: 0, sands: 0, jams: 0, gildTop: 0, wilds: 0, start: Date.now() },
+    finale: 0,
+    seen: {}, // 已解锁的界面
+    jam: false,
+    last: Date.now(),
+    set: { anim: true, fmt: 'cn' },
+  };
+  newBoard(S, 0);
+  return S;
+}
+
+function newBoard(S, sizeIdx) {
+  const [r, c] = BOARD_SIZES[sizeIdx];
+  S.board = { r, c, cells: new Array(r * c).fill(null) };
+  S._D = derive(S);
+  spawnTile(S); spawnTile(S);
+  recalcBoard(S);
+}
+
+/* ---------- 派生数值 ---------- */
+function relicLv(S, id) { return S.relic.eq.indexOf(id) >= 0 ? (S.relic.own[id] || 0) : 0; }
+function cd(S, id) { return S.chal.done[id] || 0; }
+function achCount(S) { let n = 0; for (const k in S.ach) if (S.ach[k]) n++; return n; }
+
+function derive(S) {
+  const D = {}, u = S.up, p = S.psu, a = S.aeu, r = S.res.lv, ch = S.chal.cur;
+  D.M = ch === 'lean' ? 2.2 : 3 + 0.04 * (a.expo || 0) + 0.03 * cd(S, 'lean');
+  D.b = 1 + (u.shift || 0) + (a.origin || 0) + cd(S, 'famine');
+  D.p1 = Math.min(0.8, 0.03 * (u.soil || 0) + 0.02 * relicLv(S, 'anvil') + 0.04 * cd(S, 'boulder'));
+  D.p2 = Math.min(0.3, 0.01 * (r.transmute || 0));
+  D.pTwin = Math.min(0.9, 0.04 * (u.twin || 0) + 0.03 * relicLv(S, 'mirror'));
+  D.pGild = 0.01 * (u.gild || 0);
+  D.pWild = 0.006 * (u.wild || 0) + 0.005 * relicLv(S, 'seed');
+  D.pSand = 0.01 * (u.sand || 0);
+  D.gildMult = 3 + relicLv(S, 'lens');
+  D.wildStep = relicLv(S, 'seed') >= 3 ? 2 : 1;
+  D.wildCap = D.b + 4 + (D.wildStep - 1) * 2;
+  wildCap = D.wildCap;
+  D.cascade = 0.05 * (u.cascade || 0);
+  D.hasBot = (u.golem || 0) > 0;
+  D.botRate = 0.5 * Math.pow(1.17, u.clock || 0) * Math.pow(1.06, r.golemEng || 0) * (1 + 0.1 * relicLv(S, 'cog')) * Math.pow(1.5, a.twinGolem || 0) * Math.pow(1.15, cd(S, 'decay'));
+  D.ai = ch === 'mindless' ? 0 : (u.mind || 0);
+  D.unclog = (u.unclog || 0) > 0 && ch !== 'allin';
+  D.chainPer = 0.04 * (u.resonance || 0) + 0.02 * (r.resono || 0) + 0.03 * relicLv(S, 'ouro') + 0.05 * cd(S, 'oneway');
+  D.comboPer = 0.005 * (u.combo || 0) + 0.003 * relicLv(S, 'prism');
+  D.comboCap = 10 + 10 * (u.comboCap || 0) + 5 * relicLv(S, 'astrolabe') + 20 * cd(S, 'mindless');
+  D.echoSec = 0.25 * (u.echo || 0);
+  D.touchSec = (0.5 + 0.25 * (u.touch || 0)) * (1 + relicLv(S, 'glove'));
+  D.smeltSec = 20 * Math.pow(1.6, u.smelt || 0) * (1 + 0.5 * relicLv(S, 'cruc')) * Math.pow(3, cd(S, 'allin'));
+  D.emberMult = Math.pow(1.25, r.slag || 0) * (1 + 0.2 * relicLv(S, 'cruc')) * Math.pow(2, cd(S, 'allin'));
+  D.sandSec = 60 * (1 + relicLv(S, 'lamp'));
+  D.sandLife = relicLv(S, 'lamp') > 0 ? Infinity : 25;
+  D.meteorRate = (1 + 0.12 * (u.star || 0)) * (1 + 0.15 * relicLv(S, 'lode'));
+  D.meteorMult = Math.pow(1.3, r.astro || 0);
+  D.wardExp = 0.5 + 0.02 * (p.ward || 0);
+  D.achN = achCount(S);
+  D.parts = [
+    ['炉火纯青', Math.pow(1.25, u.furnace || 0)],
+    ['冶金学', Math.pow(1.3, r.metal || 0)],
+    ['贤者之心', Math.pow(2, p.core || 0)],
+    ['贤者石加护', Math.pow(1 + S.ps, D.wardExp)],
+    ['永恒之火', Math.pow(3, a.eternal || 0)],
+    ['方寸试炼', Math.pow(4, cd(S, 'cramped'))],
+    ['成就', Math.pow(1.03, D.achN)],
+  ];
+  let m = 1; for (const [, v] of D.parts) m *= v;
+  D.mult = m;
+  D.crown = relicLv(S, 'crown');
+  D.offCap = 7200 + 7200 * (r.geo || 0);
+  D.offEff = 0.25 + 0.25 * (p.offline || 0) + 0.15 * relicLv(S, 'hglass');
+  D.psMult = Math.pow(1.5, p.catalyst || 0) * Math.pow(2, a.psBoost || 0) * (1 + 0.25 * relicLv(S, 'tinct'));
+  D.resSpeed = Math.pow(1.15, p.tome || 0) * Math.pow(1.25, a.chrono || 0) * (1 + 0.1 * relicLv(S, 'quill'));
+  D.resSlots = 1 + (p.lab || 0) + (a.lab3 || 0);
+  D.relicSlots = 2 + (p.shrine || 0);
+  D.maxExpand = ch === 'cramped' ? 0 : 4 + (r.fold || 0);
+  return D;
+}
+function refresh(S) { S._D = derive(S); recalcBoard(S); }
+
+/* ---------- 棋盘工具 ---------- */
+const lineCache = {};
+function getLines(R, C, dir) {
+  const key = R + 'x' + C + ':' + dir;
+  if (lineCache[key]) return lineCache[key];
+  const out = [];
+  if (dir === 3 || dir === 1) for (let r = 0; r < R; r++) { const l = []; for (let c = 0; c < C; c++) l.push(r * C + (dir === 3 ? c : C - 1 - c)); out.push(l); }
+  else for (let c = 0; c < C; c++) { const l = []; for (let r = 0; r < R; r++) l.push((dir === 0 ? r : R - 1 - r) * C + c); out.push(l); }
+  return (lineCache[key] = out);
+}
+function tileProd(S, tile) {
+  if (!tile || tile.k !== 'n') return 0;
+  const D = S._D;
+  if (S.chal.cur === 'famine' && tile.t < D.b + 4) return 0;
+  return Math.pow(D.M, tile.t - 1) * (tile.g ? D.gildMult : 1);
+}
+let wildCap = 5;
+function canMerge(a, b) {
+  if (!a || !b) return false;
+  if (a.k === 'n' && b.k === 'n') return a.t === b.t;
+  if (a.k === 'w') return b.k === 'w' || (b.k === 'n' && b.t <= wildCap);
+  if (b.k === 'w') return a.k === 'n' && a.t <= wildCap;
+  return false;
+}
+function hasMoves(S) {
+  const { r: R, c: C, cells } = S.board;
+  const oneway = S.chal.cur === 'oneway';
+  for (let i = 0; i < cells.length; i++) if (!cells[i]) {
+    if (!oneway) return true;
+    // 单行道：空格需能通过非向上方向被填入
+    return probeAnyMove(S);
+  }
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const a = cells[r * C + c];
+    if (c + 1 < C && canMerge(a, cells[r * C + c + 1])) return true;
+    if (r + 1 < R && canMerge(a, cells[(r + 1) * C + c])) return true;
+  }
+  return false;
+}
+function probeAnyMove(S) {
+  const a = AI.toArr(S);
+  const out = new Int8Array(a.length);
+  for (const d of allowedDirs(S)) if (AI.sim(a, S.board.r, S.board.c, d, out) >= 0) return true;
+  return false;
+}
+function allowedDirs(S) { return S.chal.cur === 'oneway' ? [1, 2, 3] : [0, 1, 2, 3]; }
+
+function spawnTile(S, kind) {
+  const cells = S.board.cells, D = S._D;
+  let n = 0; for (let i = 0; i < cells.length; i++) if (!cells[i]) n++;
+  if (!n) return null;
+  let pick = Math.floor(rand() * n);
+  let idx = -1;
+  for (let i = 0; i < cells.length; i++) if (!cells[i]) { if (pick-- === 0) { idx = i; break; } }
+  let t = D.b; const x = rand();
+  if (x < D.p2) t += 2; else if (x < D.p2 + D.p1) t += 1;
+  let k = kind || 'n';
+  if (!kind) { const y = rand(); if (y < D.pWild) k = 'w'; else if (y < D.pWild + D.pSand) k = 'h'; }
+  const tile = { id: S.nid++, t: k === 'n' ? t : 0, k, g: (k === 'n' && rand() < D.pGild) ? 1 : 0, life: k === 'h' ? D.sandLife : 0, nw: 1 };
+  if (k === 'r') tile.t = 0;
+  cells[idx] = tile;
+  return idx;
+}
+
+/* ---------- 棋盘统计（产出、共鸣链） ---------- */
+function recalcBoard(S) {
+  const { r: R, c: C, cells } = S.board, D = S._D;
+  let sum = 0, maxT = 0, maxI = -1, empty = 0, top = 0;
+  for (let i = 0; i < cells.length; i++) {
+    const t = cells[i];
+    if (!t) { empty++; continue; }
+    if (t.k !== 'n') continue;
+    const p = tileProd(S, t); sum += p;
+    if (t.t > maxT || (t.t === maxT && t.g)) { maxT = t.t; maxI = i; top = p; }
+  }
+  if (D.crown && maxI >= 0) sum += top * D.crown;
+  // 共鸣链：沿相邻格逐级递减 1
+  const n = cells.length, L = new Int16Array(n), nx = new Int16Array(n).fill(-1);
+  const order = [];
+  for (let i = 0; i < n; i++) if (cells[i] && cells[i].k === 'n') order.push(i);
+  order.sort((a, b) => cells[a].t - cells[b].t);
+  let best = 0, bestI = -1;
+  for (const i of order) {
+    const t = cells[i].t, r = (i / C) | 0, c = i % C;
+    let l = 1, nxt = -1;
+    const nb = [];
+    if (r > 0) nb.push(i - C); if (r < R - 1) nb.push(i + C); if (c > 0) nb.push(i - 1); if (c < C - 1) nb.push(i + 1);
+    for (const j of nb) { const o = cells[j]; if (o && o.k === 'n' && o.t === t - 1 && L[j] + 1 > l) { l = L[j] + 1; nxt = j; } }
+    L[i] = l; nx[i] = nxt;
+    if (l > best || (l === best && t > (bestI >= 0 ? cells[bestI].t : 0))) { best = l; bestI = i; }
+  }
+  const path = [];
+  for (let i = bestI; i >= 0 && path.length < 200; i = nx[i]) path.push(i);
+  S._bs = { sum, maxT, maxI, empty, chain: best, path };
+  if (best > S.stats.maxChain) S.stats.maxChain = best;
+  if (maxI >= 0 && cells[maxI].g && maxT >= 5) S.stats.gildTop = 1;
+}
+function chainMult(S) { const D = S._D; return 1 + D.chainPer * Math.max(0, S._bs.chain - 1); }
+function comboMult(S) { const D = S._D; return 1 + D.comboPer * Math.min(S.combo, D.comboCap); }
+function incomeStatic(S) { return S._bs.sum * S._D.mult * chainMult(S); }
+function income(S) { return incomeStatic(S) * comboMult(S) * (S.ev.frenzy > 0 ? 5 : 1); }
+
+function addGold(S, g) { if (!(g > 0) || !isFinite(g)) return; S.gold += g; S.runGold += g; S.totalGold += g; }
+function emit(S, type, data) { if (!S._ev) S._ev = []; if (S._ev.length < 80) S._ev.push(Object.assign({ type }, data || {})); }
+
+/* ---------- 移动 ---------- */
+function doMove(S, dir, manual) {
+  if (S.chal.cur === 'oneway' && dir === 0) return null;
+  const B = S.board, D = S._D, cells = B.cells;
+  const lines = getLines(B.r, B.c, dir);
+  const next = new Array(cells.length).fill(null);
+  let moved = false; const merges = [], consumed = [];
+  for (const L of lines) {
+    let w = 0, last = -1, lastMerged = false;
+    for (let k = 0; k < L.length; k++) {
+      const tile = cells[L[k]];
+      if (!tile) continue;
+      if (tile.k === 'r') { next[L[k]] = tile; w = k + 1; last = -1; continue; }
+      if (last >= 0) {
+        const lt = next[L[last]];
+        if (canMerge(lt, tile) && (!lastMerged || rand() < D.cascade)) {
+          let nt, ng;
+          if (lt.k === 'n' && tile.k === 'n') { nt = lt.t + 1; ng = lt.g || tile.g; }
+          else if (lt.k === 'w' && tile.k === 'w') { nt = D.b + 1; ng = 0; }
+          else { const nn = lt.k === 'n' ? lt : tile; nt = nn.t + D.wildStep; ng = nn.g; S.stats.wilds++; }
+          if (lastMerged) S._cascades = (S._cascades || 0) + 1;
+          lt.t = nt; lt.k = 'n'; lt.g = ng; lt.mg = 1;
+          consumed.push({ id: tile.id, to: L[last] });
+          merges.push({ i: L[last], t: nt, g: ng });
+          lastMerged = true; moved = true;
+          continue;
+        }
+      }
+      next[L[w]] = tile; if (w !== k) moved = true; last = w; w++; lastMerged = false;
+    }
+  }
+  if (!moved) return { moved: false };
+  B.cells = next;
+  // 沙漏寿命
+  for (let i = 0; i < next.length; i++) {
+    const t = next[i];
+    if (t && t.k === 'h') { t.life--; if (t.life <= 0) { next[i] = null; consumed.push({ id: t.id, to: i, fade: 1 }); } }
+  }
+  const spawned = [];
+  let ns = 1 + (rand() < D.pTwin ? 1 : 0);
+  for (let s = 0; s < ns; s++) { const i = spawnTile(S); if (i !== null) spawned.push(i); }
+  const res = { moved: true, merges, consumed, spawned, dir, manual: !!manual };
+  afterMove(S, res);
+  return res;
+}
+
+function afterMove(S, res) {
+  const D = S._D;
+  S.stats.moves++; S.run.moves++;
+  if (res.manual) S.stats.manual++;
+  // 顽石试炼
+  if (S.chal.cur === 'boulder' && S.run.moves % 12 === 0) { const i = spawnTile(S, 'r'); if (i !== null) res.spawned.push(i); }
+  recalcBoard(S);
+  if (res.merges.length) {
+    S.combo++; S.dry = 0; S.comboT = 0;
+    S.stats.merges += res.merges.length; S.run.merges += res.merges.length;
+    if (D.echoSec > 0) {
+      let g = 0;
+      for (const m of res.merges) g += tileProd(S, { k: 'n', t: m.t, g: m.g });
+      g *= D.echoSec * D.mult * chainMult(S) * comboMult(S);
+      addGold(S, g); res.echo = g;
+    }
+  } else { S.dry++; if (S.dry >= 3) S.combo = 0; }
+  if (S.combo > S.stats.maxCombo) S.stats.maxCombo = S.combo;
+  if (res.manual) { const g = D.touchSec * income(S); addGold(S, g); res.touch = g; }
+  const mt = S._bs.maxT;
+  if (mt > S.run.best) S.run.best = mt;
+  if (mt > S.bestAsc) S.bestAsc = mt;
+  if (mt > S.best) { S.best = mt; emit(S, 'newTier', { t: mt }); if (mt >= FINAL_TIER && !S.finale) { S.finale = 1; emit(S, 'finale'); } }
+  checkChal(S);
+  S.jam = !hasMoves(S);
+  if (S.jam && S.chal.cur === 'allin') failChal(S);
+}
+
+/* ---------- 熔炼 / 疏通 / 沙漏 ---------- */
+function smeltValue(S, tile) {
+  const D = S._D;
+  return D.smeltSec * tileProd(S, tile) * D.mult * chainMult(S);
+}
+function embersFor(S, tile) { return tile.k === 'n' && tile.t >= 12 ? Math.pow(2, tile.t - 12) * S._D.emberMult : 0; }
+function smeltAt(S, i) {
+  const tile = S.board.cells[i];
+  if (!tile) return null;
+  if (tile.k === 'h') return collectSand(S, i);
+  if (S.chal.cur === 'allin' && tile.k !== 'r') return null;
+  const g = tile.k === 'n' ? smeltValue(S, tile) : 0;
+  const e = embersFor(S, tile);
+  S.board.cells[i] = null;
+  addGold(S, g); S.relic.embers += e;
+  S.stats.smelts++;
+  recalcBoard(S); S.jam = !hasMoves(S);
+  return { gold: g, embers: e, id: tile.id, i };
+}
+function collectSand(S, i) {
+  const tile = S.board.cells[i];
+  if (!tile || tile.k !== 'h') return null;
+  const g = S._D.sandSec * incomeStatic(S);
+  S.board.cells[i] = null; addGold(S, g); S.stats.sands++;
+  recalcBoard(S); S.jam = !hasMoves(S);
+  return { gold: g, id: tile.id, i, sand: 1 };
+}
+function jamClear(S) {
+  if (S.chal.cur === 'allin') return null;
+  const cells = S.board.cells, n = cells.length;
+  const target = Math.max(2, Math.ceil(n * 0.2));
+  let gold = 0, embers = 0; const removed = [];
+  const rm = (i) => { const t = cells[i]; if (!t) return; if (t.k === 'n') { gold += smeltValue(S, t) * 0.5; embers += embersFor(S, t) * 0.5; } removed.push(t.id); cells[i] = null; };
+  for (let i = 0; i < n; i++) if (cells[i] && cells[i].k !== 'n') rm(i);
+  let empty = cells.filter(x => !x).length;
+  while (empty < target) {
+    let lo = Infinity; for (const t of cells) if (t && t.t < lo) lo = t.t;
+    if (lo === Infinity) break;
+    for (let i = 0; i < n; i++) if (cells[i] && cells[i].t === lo) rm(i);
+    empty = cells.filter(x => !x).length;
+  }
+  addGold(S, gold); S.relic.embers += embers; S.stats.jams++;
+  S.combo = 0;
+  recalcBoard(S); S.jam = !hasMoves(S);
+  return { gold, embers, removed };
+}
+
+/* ---------- 升级购买 ---------- */
+function upCost(id, L) { return UPG_MAP[id].cost(L); }
+function upLocked(S, id) {
+  const u = UPG_MAP[id];
+  if (u.req && !u.req(S)) return '需先唤醒傀儡';
+  if (id === 'expand') {
+    const L = S.up.expand || 0;
+    if (S.chal.cur === 'cramped') return '方寸试炼中无法扩建';
+    if (L >= S._D.maxExpand && L < u.max) return '需研究「空间折叠」';
+  }
+  return null;
+}
+function canBuyUp(S, id) {
+  const u = UPG_MAP[id], L = S.up[id] || 0;
+  return L < u.max && !upLocked(S, id) && S.gold >= u.cost(L);
+}
+function buyUp(S, id, n) {
+  let k = 0;
+  n = n || 1;
+  while (k < n && canBuyUp(S, id)) {
+    const L = S.up[id] || 0;
+    S.gold -= upCost(id, L);
+    S.up[id] = L + 1; k++;
+    if (id === 'expand') expandBoard(S, L + 1);
+    else S._D = derive(S);
+  }
+  if (k) refresh(S);
+  return k;
+}
+function expandBoard(S, sizeIdx) {
+  const [R, C] = BOARD_SIZES[sizeIdx];
+  const old = S.board, dr = R - old.r;
+  const cells = new Array(R * C).fill(null);
+  for (let r = 0; r < old.r; r++) for (let c = 0; c < old.c; c++) cells[(r + dr) * C + c] = old.cells[r * old.c + c];
+  S.board = { r: R, c: C, cells };
+  if (sizeIdx > S.stats.maxExpand) S.stats.maxExpand = sizeIdx;
+  S._D = derive(S);
+  recalcBoard(S); S.jam = !hasMoves(S);
+}
+function maxAffordable(S, id) {
+  const u = UPG_MAP[id]; let L = S.up[id] || 0, g = S.gold, n = 0;
+  if (upLocked(S, id)) return 0;
+  while (L < u.max && g >= u.cost(L) && n < 1000) { g -= u.cost(L); L++; n++; if (id === 'expand' && L >= S._D.maxExpand) break; }
+  return n;
+}
+
+function buyPsu(S, id) {
+  const u = PSU_MAP[id], L = S.psu[id] || 0;
+  if (L >= u.max || S.ps < u.cost(L)) return false;
+  S.ps -= u.cost(L); S.psu[id] = L + 1; refresh(S); return true;
+}
+function buyAeu(S, id) {
+  const u = AEU_MAP[id], L = S.aeu[id] || 0;
+  if (L >= u.max || S.ae < u.cost(L)) return false;
+  S.ae -= u.cost(L); S.aeu[id] = L + 1; refresh(S); return true;
+}
+
+/* ---------- 研究 ---------- */
+function resStatus(S, id) {
+  const r = RES_MAP[id], L = S.res.lv[id] || 0;
+  if (L >= r.max) return 'max';
+  if (S.res.q.some(q => q.id === id)) return 'running';
+  if (S.res.q.length >= S._D.resSlots) return 'full';
+  if (S.gold < r.cost(L)) return 'poor';
+  return 'ok';
+}
+function startRes(S, id) {
+  if (resStatus(S, id) !== 'ok') return false;
+  const r = RES_MAP[id], L = S.res.lv[id] || 0;
+  S.gold -= r.cost(L);
+  const T = r.time(L);
+  S.res.q.push({ id, left: T, T });
+  return true;
+}
+function cancelRes(S, id) {
+  const i = S.res.q.findIndex(q => q.id === id);
+  if (i < 0) return false;
+  S.res.q.splice(i, 1); // 不退还
+  return true;
+}
+function tickRes(S, dt) {
+  const sp = S._D.resSpeed;
+  for (let i = S.res.q.length - 1; i >= 0; i--) {
+    const q = S.res.q[i];
+    q.left -= dt * sp;
+    if (q.left <= 0) {
+      S.res.lv[q.id] = (S.res.lv[q.id] || 0) + 1;
+      S.res.q.splice(i, 1);
+      emit(S, 'research', { id: q.id, lv: S.res.lv[q.id] });
+      refresh(S);
+    }
+  }
+}
+
+/* ---------- 遗物 ---------- */
+function rollCost(S) { return Math.floor(10 * Math.pow(1.09, S.relic.rolls)); }
+function rollRelic(S) {
+  const c = rollCost(S);
+  if (S.relic.embers < c) return null;
+  const avail = RELICS.filter(r => (S.relic.own[r.id] || 0) < RELIC_MAX);
+  if (!avail.length) return null;
+  S.relic.embers -= c; S.relic.rolls++;
+  const w = [60, 32, 8];
+  let pool = [];
+  for (let tries = 0; tries < 5 && !pool.length; tries++) {
+    let x = rand() * 100, r = x < w[0] ? 0 : x < w[0] + w[1] ? 1 : 2;
+    pool = avail.filter(z => z.r === r);
+  }
+  if (!pool.length) pool = avail;
+  const pick = pool[Math.floor(rand() * pool.length)];
+  const was = S.relic.own[pick.id] || 0;
+  S.relic.own[pick.id] = was + 1;
+  if (!was && S.relic.eq.length < S._D.relicSlots) S.relic.eq.push(pick.id);
+  refresh(S);
+  return { id: pick.id, lv: was + 1, isNew: !was };
+}
+function toggleEquip(S, id) {
+  const i = S.relic.eq.indexOf(id);
+  if (i >= 0) S.relic.eq.splice(i, 1);
+  else { if (!S.relic.own[id] || S.relic.eq.length >= S._D.relicSlots) return false; S.relic.eq.push(id); }
+  refresh(S); return true;
+}
+
+/* ---------- 重铸 / 飞升 / 试炼 ---------- */
+function reforgeGain(S) {
+  if (S.run.best < REFORGE_TIER) return 0;
+  return Math.max(1, Math.floor(Math.pow(S.runGold / 1e7, 0.25) * S._D.psMult));
+}
+function reforgeEmbers(S) { return S.run.best < REFORGE_TIER ? 0 : Math.floor(4 * Math.pow(1.5, S.run.best - REFORGE_TIER) * S._D.emberMult); }
+function doReforge(S) {
+  const g = reforgeGain(S);
+  if (g <= 0) return 0;
+  S.relic.embers += reforgeEmbers(S);
+  S.ps += g; S.psAsc += g; S.psTotal += g; S.stats.reforges++;
+  S.chal.cur = null;
+  resetRun(S);
+  return g;
+}
+function resetRun(S) {
+  const p = S.psu, r = S.res.lv, keep = {};
+  if (p.golemMem) {
+    if (S.up.golem) keep.golem = 1;
+    if (S.up.unclog) keep.unclog = 1;
+    if (S.up.mind) keep.mind = S.up.mind;
+    keep.clock = Math.min(S.up.clock || 0, 3 * p.golemMem);
+  }
+  if (p.blueprint) keep.expand = Math.min(S.up.expand || 0, p.blueprint);
+  if (p.inscribe) keep.shift = Math.min(S.up.shift || 0, p.inscribe);
+  S.up = keep;
+  S.gold = r.memory ? Math.pow(10, 2 * r.memory + 1) : 0;
+  S.runGold = 0;
+  S.combo = 0; S.dry = 0; S.comboT = 0;
+  S.run = { best: 0, moves: 0, merges: 0, time: 0 };
+  S.ev = { frenzy: 0, rush: 0 };
+  S.jam = false;
+  S._D = derive(S);
+  const size = S.chal.cur === 'cramped' ? 0 : Math.min(keep.expand || 0, S._D.maxExpand);
+  if (S.chal.cur === 'cramped') S.up.expand = 0;
+  newBoard(S, size);
+}
+function ascendGain(S) {
+  if (S.bestAsc < ASCEND_TIER) return 0;
+  return Math.max(1, Math.floor(2 * Math.pow(S.psAsc / 1e4, 0.22)));
+}
+function doAscend(S) {
+  const g = ascendGain(S);
+  if (g <= 0) return 0;
+  S.ae += g; S.aeTotal += g; S.stats.ascends++;
+  const keep = {};
+  if (S.aeu.keep) ['golemMem', 'blueprint', 'autobuy', 'lab', 'shrine'].forEach(k => { if (S.psu[k]) keep[k] = S.psu[k]; });
+  S.psu = keep; S.ps = 0; S.psAsc = 0; S.bestAsc = 0;
+  S.chal.cur = null;
+  S.relic.eq = S.relic.eq.slice(0, 2 + (keep.shrine || 0));
+  resetRun(S);
+  return g;
+}
+function chalGoal(S, id) { const d = cd(S, id); return d < 3 ? CHAL_MAP[id].goals[d] : null; }
+function enterChal(S, id) {
+  if (S.chal.cur || !S.aeu.trial || chalGoal(S, id) === null) return false;
+  const g = reforgeGain(S);
+  if (g > 0) { S.relic.embers += reforgeEmbers(S); S.ps += g; S.psAsc += g; S.psTotal += g; S.stats.reforges++; }
+  S.chal.cur = id; S.chal.t = 0;
+  resetRun(S);
+  return true;
+}
+function checkChal(S) {
+  const id = S.chal.cur; if (!id) return;
+  const goal = chalGoal(S, id);
+  if (goal !== null && S.run.best >= goal) {
+    S.chal.done[id] = cd(S, id) + 1; S.chal.cur = null;
+    if (id === 'cramped') { /* 解除限制 */ }
+    emit(S, 'chalDone', { id, n: S.chal.done[id] });
+    refresh(S);
+  }
+}
+function abandonChal(S) { if (!S.chal.cur) return; S.chal.cur = null; refresh(S); S.jam = !hasMoves(S); }
+function failChal(S) { const id = S.chal.cur; S.chal.cur = null; emit(S, 'chalFail', { id }); resetRun(S); }
+
+/* ---------- 陨星 ---------- */
+const METEORS = [
+  { id: 'rain', name: '金雨', w: 40 },
+  { id: 'frenzy', name: '炼金狂热', w: 25 },
+  { id: 'rush', name: '傀儡狂奔', w: 15 },
+  { id: 'ember', name: '余烬雨', w: 10 },
+  { id: 'gild', name: '点金之光', w: 10 },
+];
+function pickMeteor(S) {
+  let pool = METEORS.filter(m => !(m.id === 'rush' && !S._D.hasBot) && !(m.id === 'ember' && S.stats.reforges < 1));
+  let tw = pool.reduce((a, m) => a + m.w, 0), x = rand() * tw;
+  for (const m of pool) { x -= m.w; if (x <= 0) return m.id; }
+  return 'rain';
+}
+function catchMeteor(S, auto) {
+  const m = S.met.cur; if (!m) return null;
+  S.met.cur = null; S.stats.meteors++;
+  const D = S._D, f = (auto ? 0.5 : 1) * D.meteorMult;
+  const out = { type: m.type };
+  if (m.type === 'rain') { out.gold = 300 * f * incomeStatic(S); addGold(S, out.gold); }
+  else if (m.type === 'frenzy') { S.ev.frenzy = Math.max(S.ev.frenzy, 30 * f); out.sec = S.ev.frenzy; }
+  else if (m.type === 'rush') { S.ev.rush = Math.max(S.ev.rush, 20 * f); out.sec = S.ev.rush; }
+  else if (m.type === 'ember') { out.embers = Math.max(1, Math.floor(3 * Math.pow(1.35, Math.max(0, S.best - 10)) * f * D.emberMult)); S.relic.embers += out.embers; }
+  else if (m.type === 'gild') {
+    const c = S.board.cells.map((t, i) => [t, i]).filter(([t]) => t && t.k === 'n' && !t.g).sort((a, b) => b[0].t - a[0].t);
+    const n = Math.max(1, Math.round(3 * f));
+    out.n = 0;
+    for (let i = 0; i < c.length && out.n < n; i++) { c[i][0].g = 1; out.n++; }
+    recalcBoard(S);
+  }
+  return out;
+}
+
+/* ---------- AI ---------- */
+const AI = {
+  wcache: {},
+  toArr(S) {
+    const cells = S.board.cells, a = new Int8Array(cells.length);
+    for (let i = 0; i < cells.length; i++) { const t = cells[i]; a[i] = !t ? 0 : t.k === 'n' ? t.t : t.k === 'r' ? -1 : t.k === 'w' ? -2 : -3; }
+    return a;
+  },
+  // 返回 -1 表示不能移动，否则返回合成得分
+  sim(a, R, C, dir, out) {
+    const lines = getLines(R, C, dir);
+    out.fill(0);
+    let moved = false, score = 0;
+    for (const L of lines) {
+      let w = 0, last = -1, lm = false;
+      for (let k = 0; k < L.length; k++) {
+        const v = a[L[k]];
+        if (v === 0) continue;
+        if (v === -1) { out[L[k]] = -1; w = k + 1; last = -1; continue; }
+        if (last >= 0 && !lm) {
+          const lv = out[L[last]];
+          if ((lv > 0 && lv === v) || (lv === -2 && v > 0 && v <= wildCap) || (v === -2 && lv > 0 && lv <= wildCap) || (lv === -2 && v === -2)) {
+            const nv = Math.max(lv, v, 0) + 1; out[L[last]] = nv; score += nv; lm = true; moved = true; continue;
+          }
+        }
+        out[L[w]] = v; if (w !== k) moved = true; last = w; w++; lm = false;
+      }
+    }
+    return moved ? score : -1;
+  },
+  weights(R, C) {
+    const key = R + 'x' + C; if (this.wcache[key]) return this.wcache[key];
+    const w = new Float64Array(R * C);
+    let k = 0;
+    for (let r = R - 1; r >= 0; r--) {
+      const rowFromBottom = R - 1 - r;
+      for (let j = 0; j < C; j++) { const c = rowFromBottom % 2 === 0 ? j : C - 1 - j; w[r * C + c] = Math.pow(0.5, k); k++; }
+    }
+    return (this.wcache[key] = w);
+  },
+  eval(a, R, C) {
+    let e = 0, sm = 0, mono = 0, mx = 0, mxi = 0;
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      if (v === 0) { e++; continue; }
+      if (v > mx) { mx = v; mxi = i; }
+      if (v > 0 && (i % C) + 1 < C && a[i + 1] > 0) sm -= Math.abs(v - a[i + 1]);
+      if (v > 0 && i + C < a.length && a[i + C] > 0) sm -= Math.abs(v - a[i + C]);
+    }
+    for (let r = 0; r < R; r++) { let inc = 0, dec = 0; for (let c = 0; c + 1 < C; c++) { const x = Math.max(0, a[r * C + c]), y = Math.max(0, a[r * C + c + 1]); if (x > y) dec += x - y; else inc += y - x; } mono -= Math.min(inc, dec); }
+    for (let c = 0; c < C; c++) { let inc = 0, dec = 0; for (let r = 0; r + 1 < R; r++) { const x = Math.max(0, a[r * C + c]), y = Math.max(0, a[(r + 1) * C + c]); if (x > y) dec += x - y; else inc += y - x; } mono -= Math.min(inc, dec); }
+    const corner = mxi === (R - 1) * C ? 1 : 0;
+    return e * 2.7 + sm * 0.1 + mono + corner * mx * 0.5 + mx;
+  },
+  choose(S, level) {
+    const dirs = allowedDirs(S);
+    const R = S.board.r, C = S.board.c, a = this.toArr(S);
+    const o1 = new Int8Array(a.length);
+    const valid = [];
+    for (const d of dirs) if (this.sim(a, R, C, d, o1) >= 0) valid.push(d);
+    if (!valid.length) return -1;
+    if (level <= 0) return valid[Math.floor(rand() * valid.length)];
+    if (level === 1) { for (const d of [2, 3, 1, 0]) if (valid.indexOf(d) >= 0) return d; }
+    let best = -Infinity, bd = valid[0];
+    const o2 = new Int8Array(a.length);
+    const b = S._D.b;
+    for (const d of valid) {
+      this.sim(a, R, C, d, o1);
+      let v;
+      if (level === 2) v = this.eval(o1, R, C);
+      else {
+        const em = []; for (let i = 0; i < o1.length; i++) if (o1[i] === 0) em.push(i);
+        if (!em.length) v = this.eval(o1, R, C);
+        else {
+          const samples = Math.min(4, em.length); let tot = 0;
+          for (let s = 0; s < samples; s++) {
+            const e = em.length <= 4 ? em[s] : em[Math.floor(rand() * em.length)];
+            o1[e] = b;
+            let bb = -Infinity;
+            for (const d2 of dirs) { if (this.sim(o1, R, C, d2, o2) >= 0) { const x = this.eval(o2, R, C); if (x > bb) bb = x; } }
+            if (bb === -Infinity) bb = this.eval(o1, R, C) - 50;
+            tot += bb; o1[e] = 0;
+          }
+          v = tot / samples;
+        }
+      }
+      if (d === 0) v -= 1.5; // 尽量不向上
+      if (v > best) { best = v; bd = d; }
+    }
+    return bd;
+  },
+};
+
+/* ---------- 主循环 ---------- */
+function tick(S, dt, sink) {
+  const D = S._D;
+  S.stats.play += dt; S.run.time += dt; if (S.chal.cur) S.chal.t += dt;
+  if (S.ev.frenzy > 0) S.ev.frenzy = Math.max(0, S.ev.frenzy - dt);
+  if (S.ev.rush > 0) S.ev.rush = Math.max(0, S.ev.rush - dt);
+  S.comboT += dt; if (S.comboT > 6 && S.combo > 0) S.combo = 0;
+  // 傀儡
+  let botMoves = 0;
+  if (D.hasBot && S.bot.on) {
+    S.bot.acc += dt * Math.min(MAX_BOT_RATE, D.botRate * (S.ev.rush > 0 ? 3 : 1));
+    let n = Math.floor(S.bot.acc);
+    const cap = sink && sink.cap || 400;
+    if (n > cap) { n = cap; S.bot.acc = 0; } else S.bot.acc -= n;
+    for (let k = 0; k < n; k++) {
+      if (S.jam) {
+        if (D.unclog) { const r = jamClear(S); if (sink && r) sink.jams.push(r); }
+        else break;
+        if (S.jam) break;
+      }
+      const d = AI.choose(S, S._D.ai);
+      if (d < 0) { S.jam = true; continue; }
+      const res = doMove(S, d, false);
+      if (res && res.moved) { botMoves++; if (sink) sink.moves.push(res); }
+      else { S.jam = !hasMoves(S); }
+    }
+  }
+  addGold(S, income(S) * dt);
+  tickRes(S, dt);
+  // 陨星
+  if (S.stats.play > 150) {
+    if (S.met.cur) { S.met.cur.ttl -= dt; if (S.met.cur.ttl <= 0) S.met.cur = null; }
+    else {
+      S.met.next -= dt * D.meteorRate;
+      if (S.met.next <= 0) {
+        S.met.next = 150 + rand() * 150;
+        S.met.cur = { type: pickMeteor(S), ttl: 13, id: S.nid++ };
+        if (S.aeu.starTrap) { const r = catchMeteor(S, true); emit(S, 'meteorAuto', r); }
+      }
+    }
+  }
+  // 衰变试炼
+  if (S.chal.cur === 'decay') {
+    S._decay = (S._decay || 0) + dt;
+    if (S._decay >= 15) {
+      S._decay = 0;
+      const i = S._bs.maxI;
+      if (i >= 0) { const t = S.board.cells[i]; if (t.t > 1) { t.t--; emit(S, 'decay', { i }); recalcBoard(S); } }
+    }
+  }
+  // 自动购买
+  S._abT = (S._abT || 0) + dt;
+  if (S.psu.autobuy && S._abT >= 0.5) { S._abT = 0; autoBuy(S); }
+  // 自动重铸
+  if (S.aeu.autoRef && S.autoRef.on && !S.chal.cur) {
+    const g = reforgeGain(S);
+    if (g > 0 && g >= Math.max(1, S.ps) * (S.autoRef.x - 1) && S.run.time > 10) { const got = doReforge(S); emit(S, 'autoReforge', { g: got }); }
+  }
+  // 成就
+  S._achT = (S._achT || 0) + dt;
+  if (S._achT >= 1) { S._achT = 0; checkAch(S); }
+  return botMoves;
+}
+function autoBuy(S) {
+  let bought = 0;
+  for (let pass = 0; pass < 30; pass++) {
+    let any = false;
+    for (const u of UPG) {
+      if (S.auto[u.id] === false) continue;
+      if (canBuyUp(S, u.id)) { buyUp(S, u.id, 1); any = true; bought++; }
+    }
+    if (!any) break;
+  }
+  return bought;
+}
+function checkAch(S) {
+  let n = 0;
+  for (const a of ACH) if (!S.ach[a.id] && a.ok(S)) { S.ach[a.id] = 1; n++; emit(S, 'ach', { id: a.id }); }
+  if (n) refresh(S);
+}
+
+/* ---------- 离线 ---------- */
+function applyOffline(S, sec) {
+  if (!(sec > 30)) return null;
+  const D = S._D;
+  const eff = Math.min(sec, D.offCap);
+  const gold = incomeStatic(S) * eff * D.offEff;
+  addGold(S, gold);
+  const before = S.res.q.map(q => q.id);
+  tickRes(S, sec);
+  const done = before.filter(id => !S.res.q.some(q => q.id === id));
+  // 陨星计时与事件不在离线时推进
+  return { sec, eff, gold, done };
+}
+
+/* ---------- 存档 ---------- */
+const SAVE_KEYS = ['v', 'gold', 'runGold', 'totalGold', 'up', 'ps', 'psAsc', 'psTotal', 'psu', 'ae', 'aeTotal', 'aeu', 'res', 'relic', 'ach', 'chal', 'board', 'nid', 'run', 'best', 'bestAsc', 'combo', 'dry', 'bot', 'auto', 'autoRef', 'ev', 'met', 'stats', 'finale', 'seen', 'last', 'set'];
+function serialize(S) {
+  const o = {};
+  for (const k of SAVE_KEYS) o[k] = S[k];
+  o.board = { r: S.board.r, c: S.board.c, cells: S.board.cells.map(t => t ? [t.t, t.k, t.g, t.life === Infinity ? 999 : t.life] : 0) };
+  o.last = Date.now();
+  return JSON.stringify(o);
+}
+function deserialize(str) {
+  const o = JSON.parse(str);
+  const S = newState();
+  for (const k of SAVE_KEYS) {
+    if (o[k] === undefined) continue;
+    if (k === 'board') continue;
+    if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k]) && typeof o[k] === 'object' && o[k] !== null) S[k] = Object.assign(S[k], o[k]);
+    else S[k] = o[k];
+  }
+  if (!S.relic.eq) S.relic.eq = [];
+  if (!S.res.q) S.res.q = [];
+  if (o.board && o.board.cells) {
+    let id = S.nid || 1;
+    S.board = { r: o.board.r, c: o.board.c, cells: o.board.cells.map(x => x ? { id: id++, t: x[0], k: x[1], g: x[2], life: x[3] === 999 ? Infinity : x[3] } : null) };
+    S.nid = id;
+  }
+  S.met.cur = null;
+  refresh(S);
+  S.jam = !hasMoves(S);
+  return S;
+}
+
+const api = {
+  BOARD_SIZES, TIER_NAMES, REFORGE_TIER, ASCEND_TIER, FINAL_TIER, UPG, UPG_MAP, RES, RES_MAP, PSU, PSU_MAP, AEU, AEU_MAP,
+  RELICS, RELIC_MAP, RARITY, RELIC_MAX, CHAL, CHAL_MAP, ACH, METEORS,
+  opts, fmt, fmtTime, pct, xm, tierName, pow2,
+  newState, derive, refresh, recalcBoard, doMove, smeltAt, collectSand, jamClear, hasMoves,
+  upCost, upLocked, canBuyUp, buyUp, maxAffordable, buyPsu, buyAeu,
+  resStatus, startRes, cancelRes, rollCost, rollRelic, toggleEquip, relicLv,
+  reforgeGain, reforgeEmbers, doReforge, ascendGain, doAscend, chalGoal, enterChal, abandonChal,
+  catchMeteor, tick, income, incomeStatic, chainMult, comboMult, tileProd, applyOffline, serialize, deserialize,
+  achCount, chalTotal, resTotal, AI, allowedDirs,
+  setRand(f) { rand = f; },
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.G = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ===== 点石成金 · 云存档与排行榜（claude.ai 数据库） ===== */
+(function () {
+'use strict';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+
+const Cloud = window.Cloud = {
+  status: 'init',      // init | local | ok | readonly | err
+  lastSync: 0, lbVersion: 0, rows: [], profiles: {}, uid: null, db: null, user: null,
+  dirty: true, writing: false, lbLast: '', lbErr: '',
+
+  async init() {
+    try {
+      if (!window.claude || typeof window.claude.use !== 'function') { this.setStatus('local'); return; }
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!db) { this.setStatus('local'); return; }
+      this.db = db; this.user = user;
+      this.uid = user ? await user.id() : null;
+      this.subscribeBoard();
+      if (!this.uid) { this.setStatus('local'); return; }
+      this.saveRef = db.doc('data/users/' + this.uid + '/save');
+      await this.firstPull();
+      setInterval(() => this.push(false), 60000);
+      setInterval(() => this.pushBoard(false), 120000);
+      setTimeout(() => this.pushBoard(true), 15000);
+    } catch (e) { this.setStatus('local'); }
+  },
+  setStatus(s) {
+    this.status = s;
+    const el = document.getElementById('cloud');
+    if (!el) return;
+    el.className = 'cloud ' + (s === 'ok' ? 'ok' : s === 'err' ? 'err' : '');
+    const t = { init: '连接云端…', local: '本地存档', ok: '云存档已同步', readonly: '云存档只读', err: '云存档暂不可用' }[s] || '';
+    el.querySelector('span').textContent = t + (s === 'ok' && this.lastSync ? ' ' + new Date(this.lastSync).toTimeString().slice(0, 5) : '');
+  },
+  canSync() { return !!this.saveRef && (this.status === 'ok' || this.status === 'err'); },
+  describe() {
+    if (this.status === 'ok') return '云存档已开启：进度每分钟自动上传到你的账号（仅你自己可见），换设备打开同一链接即可继续。上次同步：' + (this.lastSync ? new Date(this.lastSync).toLocaleTimeString() : '—');
+    if (this.status === 'readonly') return '你对这个页面只有查看权限，进度只保存在这台设备上。';
+    if (this.status === 'err') return '云存档暂时连不上，进度先保存在这台设备上，稍后会自动重试。';
+    if (this.status === 'init') return '正在连接云存档…';
+    return '进度保存在这台设备的浏览器里。在 claude.ai 中登录后打开本页即可开启云存档与排行榜。';
+  },
+  markDirty() { this.dirty = true; },
+
+  async firstPull() {
+    let snap;
+    try { snap = await withTimeout(this.saveRef.get(), 10000); }
+    catch (e) { this.setStatus('err'); return; }
+    if (snap.exists) {
+      const d = snap.data();
+      let cs = null;
+      try { cs = G.deserialize(d.json); } catch (e) { cs = null; }
+      const S = App.S;
+      if (cs) {
+        const fresh = S.stats.moves < 30 && S.stats.reforges === 0;
+        const cp = App.progress(cs), lp = App.progress(S);
+        if (fresh && cp > lp) { this.adopt(cs, d.json); }
+        else if (cp > lp) {
+          App.modal('发现云端存档', `<p>云端存档的进度比这台设备更靠前：</p><p>云端：最高 ${esc(App.tierFull(cs.best || 1))}，重铸 ${cs.stats.reforges} 次，飞升 ${cs.stats.ascends} 次<br>本机：最高 ${esc(App.tierFull(S.best || 1))}，重铸 ${S.stats.reforges} 次，飞升 ${S.stats.ascends} 次</p>`,
+            [{ label: '保留本机进度', fn: () => { this.dirty = true; this.push(true); } }, { label: '使用云端存档', kind: 'primary', fn: () => this.adopt(cs, d.json) }]);
+        }
+      }
+    }
+    this.setStatus('ok');
+    this.dirty = true;
+    this.push(false);
+  },
+  adopt(cs, json) {
+    const sec = (Date.now() - (cs.last || Date.now())) / 1000;
+    const ns = G.deserialize(json);
+    App.replaceState(ns, '已载入云端存档');
+    if (sec > 90) { const r = G.applyOffline(ns, sec); if (r) App.toast('云端存档离线收益：+' + G.fmt(r.gold) + ' 金币', 'gold'); }
+  },
+  async push(force) {
+    if (!this.saveRef || this.writing) return;
+    if (!force && !this.dirty && Date.now() - this.lastSync < 55000) return;
+    if (this.status === 'readonly') return;
+    this.writing = true;
+    try {
+      const json = G.serialize(App.S);
+      await withTimeout(this.saveRef.set({ json, ts: Date.now(), best: App.S.best, v: 1 }), 15000);
+      this.lastSync = Date.now(); this.dirty = false;
+      this.setStatus('ok');
+      if (force) App.toast('云存档已上传');
+    } catch (e) {
+      if (e && e.code === 'invalid_argument') this.setStatus('readonly');
+      else this.setStatus('err');
+      if (force) App.toast('云存档上传失败，进度已保存在本机。', 'bad');
+    }
+    this.writing = false;
+  },
+  pushNow(force) { this.dirty = true; return this.push(force); },
+  flush() { if (this.status === 'ok') this.push(false); },
+  async pullNow() {
+    if (!this.saveRef) return;
+    try {
+      const snap = await withTimeout(this.saveRef.get(), 10000);
+      if (!snap.exists) { App.toast('云端还没有存档。', 'bad'); return; }
+      const d = snap.data(), cs = G.deserialize(d.json);
+      App.modal('读取云存档', `<p>云端存档：最高 ${esc(App.tierFull(cs.best || 1))}，重铸 ${cs.stats.reforges} 次，飞升 ${cs.stats.ascends} 次，保存于 ${new Date(d.ts).toLocaleString()}。</p><p>当前进度会被替换。</p>`,
+        [{ label: '取消' }, { label: '读取', kind: 'primary', fn: () => this.adopt(cs, d.json) }]);
+    } catch (e) { App.toast('读取云存档失败，请稍后再试。', 'bad'); }
+  },
+
+  /* ---------- 排行榜 ---------- */
+  subscribeBoard() {
+    if (!this.db) return;
+    this.lbLoading = true;
+    const timer = setTimeout(() => { if (this.lbLoading) { this.lbErr = '排行榜暂时连不上，稍后会自动刷新。'; this.lbVersion++; } }, 10000);
+    try {
+      this.db.collection('leaderboard').orderBy('score', 'desc').limit(50).onSnapshot(snap => {
+        if (!snap.metadata.fromCache) { clearTimeout(timer); this.lbLoading = false; this.lbErr = ''; }
+        this.rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+        this.resolveNames();
+      }, err => { clearTimeout(timer); this.lbLoading = false; this.lbErr = '排行榜暂不可用。'; this.lbVersion++; });
+    } catch (e) { this.lbErr = '排行榜暂不可用。'; }
+  },
+  async resolveNames() {
+    const ids = this.rows.map(r => r.id);
+    if (this.user && ids.length) { try { this.profiles = await this.user.profiles(ids); } catch (e) {} }
+    this.lbVersion++;
+  },
+  async pushBoard(force) {
+    if (!this.db || !this.uid || this.status === 'readonly') return;
+    const S = App.S;
+    const entry = { score: App.progress(S), best: S.best, asc: S.stats.ascends, ref: S.stats.reforges, chal: G.chalTotal(S), gold: Math.log10(S.totalGold + 1), ts: Date.now() };
+    const sig = [entry.score, entry.asc, entry.ref].join('|');
+    if (!force && sig === this.lbLast) return;
+    try { await withTimeout(this.db.doc('leaderboard/' + this.uid).set(entry), 15000); this.lbLast = sig; }
+    catch (e) { /* 排行榜写入失败不影响游戏 */ }
+  },
+  renderBoard() {
+    if (this.status === 'local' && !this.db) return `<p class="note">排行榜需要在 claude.ai 中登录后打开本页。你的进度仍会保存在这台设备上。</p>`;
+    let h = `<p class="note">按历史最高方块排名，其次是试炼完成数与累计金币。每两分钟更新一次你的成绩。</p>`;
+    if (this.lbErr) h += `<p class="empty">${esc(this.lbErr)}</p>`;
+    if (!this.rows.length) return h + (this.lbLoading ? '<p class="empty">正在读取排行榜…</p>' : '<p class="empty">还没有人上榜。合成几个方块，你的成绩就会出现在这里。</p>');
+    h += '<table class="lb"><thead><tr><th>#</th><th>炼金师</th><th>最高方块</th><th class="r">试炼</th><th class="r">飞升</th></tr></thead><tbody>';
+    this.rows.forEach((r, i) => {
+      const p = this.profiles[r.id] || {};
+      const name = p.name || (r.id === this.uid ? '你' : '匿名炼金师');
+      const best = Math.max(1, Math.min(60, r.best | 0));
+      h += `<tr class="${r.id === this.uid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${p.avatarUrl ? `<img src="${esc(p.avatarUrl)}" alt="">` : ''}${esc(name)}</td><td>${esc(App.tierFull(best))}</td><td class="r num">${(r.chal | 0)}/24</td><td class="r num">${(r.asc | 0)}</td></tr>`;
+    });
+    return h + '</tbody></table>';
+  },
+};
+})();
+
+</script>
+<script>
+/* ===== 点石成金 · 界面 ===== */
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = x => G.fmt(x), fmtTime = s => G.fmtTime(s);
+const SAVE_KEY = 'dianshi2048.save.v1';
+let S = null;
+const App = window.App = { get S() { return S; } };
+
+/* ---------- 方块配色 ---------- */
+const TILE = [null,
+  ['#6c7480', '#f1f3f5'], ['#aab2b8', '#1e2328'], ['#5c4a44', '#f1e8e3'], ['#b8683a', '#fff4ea'], ['#8fb4c8', '#0f2531'],
+  ['#dfe4e9', '#2a3038'], ['#e2b23a', '#3a2600'], ['#cf7d1c', '#2c1300'], ['#2f9b6d', '#ecfff5'], ['#2a56a8', '#eef3ff'],
+  ['#b8243f', '#fff0f3'], ['#7d44be', '#f6eeff'], ['#2a2133', '#d9c8ff'], ['#4f6b8a', '#e8f1ff'], ['#c9d6f2', '#1d2a4a'],
+  ['#ffc93c', '#4a2a00'], ['linear-gradient(135deg,#3b2a6e,#a23d8f)', '#ffe1fb'], ['linear-gradient(135deg,#0f7f86,#41d6c9)', '#00211f'],
+  ['radial-gradient(circle at 50% 40%,#2c2c4a,#06060c)', '#9ef0ff'], ['linear-gradient(135deg,#7d0c25,#d6213f 55%,#f0b13a)', '#fff1c9'],
+];
+(function injectTileCss() {
+  let css = '';
+  for (let t = 1; t <= 40; t++) {
+    let bg, fg, extra = '';
+    if (t < TILE.length) { [bg, fg] = TILE[t]; }
+    else if (t === 30) { bg = 'radial-gradient(circle at 50% 38%,#fffbe8 0,#ffd36b 22%,#b34fd1 58%,#1a0b33 100%)'; fg = '#1a0b33'; extra = 'box-shadow:0 0 18px rgba(255,214,120,.8) inset;'; }
+    else { const h = (t * 47) % 360; bg = `linear-gradient(135deg,hsl(${h} 70% 22%),hsl(${(h + 60) % 360} 80% 45%))`; fg = `hsl(${h} 100% 92%)`; }
+    if (t >= 17) extra += 'text-shadow:0 0 8px rgba(255,255,255,.35);';
+    css += `.t${t} .face{background:${bg};color:${fg};${extra}}\n`;
+  }
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function tileLabel(t) {
+  if (t <= 13) { const s = String(Math.pow(2, t)); return { v: s, d: s.length }; }
+  return { v: '2<sup>' + t + '</sup>', d: 3 };
+}
+function tierShort(t) { return t <= 13 ? String(Math.pow(2, t)) : '2' + String(t).split('').map(c => SUP[+c]).join(''); }
+function tierFull(t) { return G.tierName(t) + '（' + tierShort(t) + '）'; }
+
+/* ---------- 存档 ---------- */
+function loadLocal() {
+  try { const s = localStorage.getItem(SAVE_KEY); if (s) return s; } catch (e) {}
+  return null;
+}
+function saveLocal() {
+  try { localStorage.setItem(SAVE_KEY, G.serialize(S)); } catch (e) {}
+}
+App.saveLocal = saveLocal;
+App.replaceState = function (newS, note) {
+  S = newS; G.opts.fmt = S.set.fmt || 'cn'; applyTheme();
+  B.nodes.forEach(n => n.remove()); B.nodes.clear(); B.R = 0;
+  layoutBoard(); renderTiles(false); paneSig = '__'; tabSig = '__'; refreshUI(true);
+  saveLocal();
+  if (note) toast(note);
+};
+App.progress = function (s) { s = s || S; return s.best * 1e6 + G.chalTotal(s) * 1e4 + Math.min(9999, Math.floor(Math.log10(s.totalGold + 1) * 10)); };
+
+/* ---------- 弹窗 / 提示 ---------- */
+let modalOpen = 0;
+function modal(title, body, acts) {
+  const back = document.createElement('div'); back.className = 'modal-back';
+  const box = document.createElement('div'); box.className = 'modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<h2 class="serif">' + esc(title) + '</h2><div class="mb">' + body + '</div><div class="acts"></div>';
+  const actsEl = box.querySelector('.acts');
+  const close = () => { back.remove(); modalOpen = Math.max(0, modalOpen - 1); };
+  (acts || [{ label: '好的', kind: 'primary' }]).forEach(a => {
+    const b = document.createElement('button'); b.className = 'btn ' + (a.kind || ''); b.textContent = a.label;
+    b.onclick = () => { close(); a.fn && a.fn(); };
+    actsEl.appendChild(b);
+  });
+  back.appendChild(box); document.body.appendChild(back); modalOpen++;
+  back.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  setTimeout(() => { const b = actsEl.querySelector('.primary') || actsEl.querySelector('button'); b && b.focus(); }, 30);
+  return close;
+}
+App.modal = modal;
+function toast(html, kind) {
+  const box = $('#toasts');
+  const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.innerHTML = html;
+  box.appendChild(t);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => t.remove(), 3600);
+}
+App.toast = toast;
+
+/* ---------- 棋盘 ---------- */
+const B = { nodes: new Map(), R: 0, C: 0, cell: 0, dirty: true, moves: 0, last: null, gone: [] };
+function layoutBoard() {
+  const R = S.board.r, C = S.board.c;
+  if (R !== B.R || C !== B.C) {
+    B.R = R; B.C = C;
+    B.grid.style.gridTemplateColumns = `repeat(${C},1fr)`; B.grid.style.gridTemplateRows = `repeat(${R},1fr)`;
+    B.grid.innerHTML = '<span></span>'.repeat(R * C);
+    B.svg.setAttribute('viewBox', `0 0 ${C} ${R}`);
+  }
+  const avail = B.wrap.clientWidth || 400;
+  const narrow = window.innerWidth <= 920;
+  const maxH = Math.max(280, window.innerHeight - (narrow ? 200 : 250));
+  let inner = Math.min(avail - 16, 620, (maxH - 16) * C / R);
+  inner = Math.max(200, inner);
+  const cell = Math.floor(inner / C);
+  B.cell = cell;
+  const w = cell * C + 16, h = cell * R + 16;
+  B.board.style.width = w + 'px'; B.board.style.height = h + 'px';
+  B.wrap.style.width = '100%';
+  B.board.style.margin = '0 auto';
+  B.board.style.setProperty('--cell', cell + 'px');
+  B.board.classList.toggle('tiny', cell < 48);
+  B.nodes.forEach((n, id) => { if (n._i !== undefined) place(n, n._i, true); });
+}
+function place(n, i, instant) {
+  const C = B.C, r = (i / C) | 0, c = i % C;
+  n._i = i;
+  if (instant) n.style.transition = 'none';
+  n.style.width = B.cell + 'px'; n.style.height = B.cell + 'px';
+  n.style.transform = `translate(${c * B.cell}px,${r * B.cell}px)`;
+  if (instant) { void n.offsetWidth; n.style.transition = ''; }
+}
+function tileSig(t) { return t.k + t.t + (t.g ? 'g' : '') + (t.k === 'h' ? t.life : ''); }
+function paintTile(n, t) {
+  const sig = tileSig(t);
+  if (n._sig === sig) return;
+  n._sig = sig;
+  let cls = 'tile';
+  let inner;
+  if (t.k === 'n') {
+    const L = tileLabel(t.t);
+    cls += ' t' + Math.min(t.t, 40) + (t.g ? ' gild' : '');
+    inner = `<div class="face"><span class="v d${L.d}">${L.v}</span><span class="n">${esc(G.tierName(t.t))}</span></div>`;
+  } else if (t.k === 'w') { cls += ' wild'; inner = '<div class="face"><span class="v">✦</span><span class="n">万能</span></div>'; }
+  else if (t.k === 'h') { cls += ' sand'; inner = `<div class="face"><span class="v">⌛</span><span class="n">${t.life === Infinity ? '时砂' : t.life + ' 步'}</span></div>`; }
+  else { cls += ' rock'; inner = '<div class="face"><span class="v">▲</span><span class="n">顽石</span></div>'; }
+  const keep = n.classList.contains('spawn') ? ' spawn' : '';
+  n.className = cls + keep;
+  n.innerHTML = inner;
+  n.setAttribute('aria-label', t.k === 'n' ? tierFull(t.t) : t.k === 'w' ? '万能种' : t.k === 'h' ? '沙漏' : '顽石');
+}
+function renderTiles(anim, res) {
+  if (S.board.r !== B.R || S.board.c !== B.C) { layoutBoard(); anim = false; }
+  const cells = S.board.cells;
+  B.board.classList.toggle('fast', !anim);
+  const seen = new Set();
+  for (let i = 0; i < cells.length; i++) {
+    const t = cells[i]; if (!t) continue;
+    let n = B.nodes.get(t.id);
+    if (!n) {
+      n = document.createElement('div'); n.dataset.id = t.id;
+      B.tiles.appendChild(n); B.nodes.set(t.id, n);
+      paintTile(n, t); place(n, i, true);
+      if (anim && t.nw) { n.classList.add('spawn'); setTimeout(() => n.classList.remove('spawn'), 200); }
+    } else {
+      paintTile(n, t);
+      if (n._i !== i) place(n, i, !anim);
+      if (t.mg && anim) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+    }
+    t.nw = 0; t.mg = 0;
+    seen.add(t.id);
+  }
+  const consumed = new Map();
+  if (anim && res && res.consumed) for (const c of res.consumed) consumed.set(c.id, c);
+  B.nodes.forEach((n, id) => {
+    if (seen.has(id)) return;
+    const c = consumed.get(id);
+    B.nodes.delete(id);
+    if (c && !c.fade) { n.style.zIndex = 0; place(n, c.to, false); setTimeout(() => n.remove(), 110); }
+    else n.remove();
+  });
+  renderChain();
+}
+function renderChain() {
+  const D = S._D, bs = S._bs;
+  if (!(D.chainPer > 0) || bs.chain < 2) { B.svg.innerHTML = ''; return; }
+  const C = S.board.c;
+  const pts = bs.path.map(i => [(i % C) + 0.5, ((i / C) | 0) + 0.5]);
+  B.svg.innerHTML = `<polyline points="${pts.map(p => p.join(',')).join(' ')}"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".07"/>`).join('');
+}
+let lastFloat = 0;
+function floatText(i, text, cls) {
+  const now = performance.now();
+  if (now - lastFloat < 140 || !S.set.anim) return;
+  lastFloat = now;
+  const C = S.board.c, r = (i / C) | 0, c = i % C;
+  const f = document.createElement('div'); f.className = 'float ' + (cls || '');
+  f.textContent = text;
+  f.style.left = ((c + 0.5) * B.cell) + 'px'; f.style.top = ((r + 0.35) * B.cell) + 'px';
+  B.fx.appendChild(f); setTimeout(() => f.remove(), 950);
+}
+
+/* ---------- 输入 ---------- */
+let lastManual = 0, smeltMode = false;
+function manualMove(dir) {
+  if (modalOpen) return;
+  const now = performance.now();
+  if (now - lastManual < 85) return;
+  lastManual = now;
+  const res = G.doMove(S, dir, true);
+  if (res === null) { toast('单行道试炼中无法向上滑动', 'bad'); return; }
+  if (res && res.moved) {
+    B.moves++; B.last = res; B.dirty = true;
+    if (res.merges.length && res.echo) { const m = res.merges[res.merges.length - 1]; floatText(m.i, '+' + fmt(res.echo)); }
+    drainEvents();
+  } else if (S.jam) B.dirty = true;
+}
+const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
+function bindInput() {
+  window.addEventListener('keydown', e => {
+    if (modalOpen) return;
+    const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+    if (e.key in KEYS) { e.preventDefault(); manualMove(KEYS[e.key]); }
+  });
+  let start = null;
+  B.board.addEventListener('pointerdown', e => {
+    start = { x: e.clientX, y: e.clientY, t: e.target };
+    try { B.board.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  B.board.addEventListener('pointerup', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y, ax = Math.abs(dx), ay = Math.abs(dy);
+    const target = start.t; start = null;
+    if (Math.max(ax, ay) > 22) { manualMove(ax > ay ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); return; }
+    const tn = target && target.closest && target.closest('.tile');
+    if (!tn) return;
+    const id = +tn.dataset.id;
+    const i = S.board.cells.findIndex(t => t && t.id === id);
+    if (i < 0) return;
+    const tile = S.board.cells[i];
+    if (tile.k === 'h') { const r = G.collectSand(S, i); if (r) { floatText(i, '+' + fmt(r.gold)); B.dirty = true; } return; }
+    if (smeltMode) {
+      if (S.chal.cur === 'allin' && tile.k !== 'r') { toast('孤注试炼中不能熔炼', 'bad'); return; }
+      const r = G.smeltAt(S, i);
+      if (r) { floatText(i, '+' + fmt(r.gold)); if (r.embers >= 1) setTimeout(() => floatText(i, '余烬 +' + fmt(r.embers), 'ember'), 160); B.dirty = true; }
+    }
+  });
+  B.board.addEventListener('pointercancel', () => { start = null; });
+}
+
+/* ---------- 主循环 ---------- */
+let lastLogic = Date.now();
+function logic() {
+  const now = Date.now();
+  let dt = (now - lastLogic) / 1000; lastLogic = now;
+  if (dt <= 0) return;
+  if (dt > 90) { offline(dt); return; }
+  const sink = { cap: 600, moves: [], jams: [] };
+  G.tick(S, dt, sink);
+  if (sink.moves.length || sink.jams.length) {
+    B.moves += sink.moves.length; B.last = sink.moves[sink.moves.length - 1] || null; B.dirty = true;
+  }
+  drainEvents();
+}
+function offline(sec) {
+  const r = G.applyOffline(S, sec);
+  B.dirty = true;
+  if (!r) return;
+  const D = S._D;
+  let body = `<p>你离开了 <b>${fmtTime(sec)}</b>。熔炉没有停火：</p><p class="bigline num">+${fmt(r.gold)}</p>
+  <p class="note" style="color:var(--muted);font-size:13px">离线效率 ${Math.round(D.offEff * 100)}%，计入上限 ${fmtTime(D.offCap)}${sec > D.offCap ? '（超出的时间不计）' : ''}。傀儡与陨星只在页面打开时工作。</p>`;
+  if (r.done.length) body += `<p>研究完成：${r.done.map(id => esc(G.RES_MAP[id].name)).join('、')}</p>`;
+  modal('欢迎回来', body);
+  drainEvents();
+}
+let frameN = 0, lastUi = 0;
+function frame() {
+  frameN++;
+  if (B.dirty) {
+    const rate = S._D.hasBot && S.bot.on ? S._D.botRate * (S.ev.rush > 0 ? 3 : 1) : 0;
+    const anim = S.set.anim && B.moves <= 1 && rate < 7 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    renderTiles(anim, B.last);
+    B.dirty = false; B.moves = 0; B.last = null;
+  }
+  const now = performance.now();
+  if (now - lastUi > 110) { lastUi = now; refreshUI(false); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 事件 ---------- */
+function drainEvents() {
+  if (!S._ev || !S._ev.length) return;
+  const evs = S._ev; S._ev = [];
+  for (const e of evs) {
+    if (e.type === 'newTier') {
+      if (e.t === G.REFORGE_TIER) toast('<b>红玉已成</b>：熔炉重铸已解锁，去「贤者」页看看。', 'gold');
+      else if (e.t === G.ASCEND_TIER) toast('<b>贤者石已成</b>：飞升已解锁。', 'gold');
+      else if (e.t >= 7) toast('首次炼成 <b>' + esc(tierFull(e.t)) + '</b>', 'gold');
+    } else if (e.type === 'finale') {
+      setTimeout(finaleModal, 400);
+    } else if (e.type === 'research') {
+      toast('研究完成：<b>' + esc(G.RES_MAP[e.id].name) + '</b> Lv' + e.lv);
+    } else if (e.type === 'ach') {
+      const a = G.ACH.find(x => x.id === e.id); if (a) toast('成就 <b>' + esc(a.name) + '</b> · ' + esc(a.desc) + '（产出 ×1.03）', 'gold');
+    } else if (e.type === 'chalDone') {
+      const c = G.CHAL_MAP[e.id]; toast('试炼 <b>' + esc(c.name) + ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][e.n - 1] + '</b> 完成！限制已解除。奖励：' + esc(c.reward), 'gold');
+    } else if (e.type === 'chalFail') {
+      toast('试炼 <b>' + esc(G.CHAL_MAP[e.id].name) + '</b> 失败：棋盘卡死。已重新开始本轮。', 'bad');
+      B.dirty = true;
+    } else if (e.type === 'autoReforge') {
+      toast('自动重铸：+' + fmt(e.g) + ' 贤者石'); B.dirty = true;
+    } else if (e.type === 'meteorAuto') {
+      if (e.type) toast('引星阵收下了一颗陨星：' + meteorText(e));
+    }
+  }
+}
+function meteorText(r) {
+  if (!r) return '';
+  if (r.type === 'rain') return '金雨，+' + fmt(r.gold) + ' 金币';
+  if (r.type === 'frenzy') return '炼金狂热，产出 ×5，持续 ' + Math.round(r.sec) + ' 秒';
+  if (r.type === 'rush') return '傀儡狂奔，速度 ×3，持续 ' + Math.round(r.sec) + ' 秒';
+  if (r.type === 'ember') return '余烬雨，+' + fmt(r.embers) + ' 余烬';
+  if (r.type === 'gild') return '点金之光，' + r.n + ' 个方块镀上了金';
+  return '';
+}
+function finaleModal() {
+  const t = S.stats.play;
+  modal('宇宙卵已成', `<p>你从一块铅开始，把棋盘炼成了 2<sup>30</sup>。这是当前版本的前沿。</p>
+  <p>累计游玩 <b>${fmtTime(t)}</b>，滑动 <b>${fmt(S.stats.moves)}</b> 次，重铸 <b>${S.stats.reforges}</b> 次，飞升 <b>${S.stats.ascends}</b> 次，试炼 <b>${G.chalTotal(S)}/24</b>。</p>
+  <p>游戏不会结束：剩余的试炼、遗物和更高的方块仍在等你，排行榜也会记下这一刻。</p>`, [{ label: '继续炼金', kind: 'primary' }]);
+}
+
+/* ---------- 陨星 ---------- */
+let meteorEl = null;
+function renderMeteor() {
+  const m = S.met.cur;
+  if (m && (!meteorEl || meteorEl._id !== m.id)) {
+    if (meteorEl) meteorEl.remove();
+    meteorEl = document.createElement('button');
+    meteorEl.className = 'meteor'; meteorEl._id = m.id; meteorEl.setAttribute('aria-label', '陨星，点击收集');
+    meteorEl.title = '陨星！点击收集';
+    meteorEl.onclick = (e) => { e.stopPropagation(); const r = G.catchMeteor(S, false); if (r) toast('☄ ' + meteorText(r), 'gold'); B.dirty = true; meteorEl && meteorEl.remove(); meteorEl = null; };
+    B.wrap.appendChild(meteorEl);
+  } else if (!m && meteorEl) { meteorEl.remove(); meteorEl = null; }
+}
+
+/* ---------- 顶栏与左侧 ---------- */
+function setText(id, v) { const e = document.getElementById(id); if (e && e.textContent !== v) e.textContent = v; }
+function setHtml(id, v) { const e = document.getElementById(id); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } }
+function refreshTop() {
+  const inc = G.income(S);
+  setText('goldAmt', fmt(S.gold));
+  setText('goldRate', '每秒 +' + fmt(inc));
+  const show = (id, cond, v) => { const e = document.getElementById(id); if (!e) return; e.hidden = !cond; if (cond) setText(id + 'V', v); };
+  show('cPs', S.stats.reforges > 0 || S.ps > 0, fmt(S.ps));
+  show('cAe', S.stats.ascends > 0 || S.ae > 0, fmt(S.ae));
+  show('cEm', S.relic.embers > 0 || S.stats.reforges > 0, fmt(S.relic.embers));
+}
+function refreshLeft() {
+  const D = S._D, bs = S._bs;
+  setHtml('stBest', bs.maxT ? `${esc(G.tierName(bs.maxT))}<small>${tierShort(bs.maxT)}</small>` : '—');
+  setHtml('stChain', D.chainPer > 0 ? `${bs.chain} 节<small>×${G.chainMult(S).toFixed(2)}</small>` : `${bs.chain} 节<small>未激活</small>`);
+  setHtml('stCombo', `${Math.min(S.combo, 9999)}<small>${D.comboPer > 0 ? '×' + G.comboMult(S).toFixed(2) : '/ ' + D.comboCap}</small>`);
+  let bot = !D.hasBot ? '未唤醒' : !S.bot.on ? '休息中' : (Math.min(200, D.botRate * (S.ev.rush > 0 ? 3 : 1))).toFixed(D.botRate < 10 ? 1 : 0) + ' 步/秒';
+  setHtml('stBot', esc(bot) + (S.ev.frenzy > 0 ? `<small>狂热 ${Math.ceil(S.ev.frenzy)}s</small>` : S.ev.rush > 0 ? `<small>狂奔 ${Math.ceil(S.ev.rush)}s</small>` : ''));
+  // 控制按钮
+  const bb = $('#btnBot');
+  bb.disabled = !D.hasBot;
+  bb.classList.toggle('on', D.hasBot && S.bot.on);
+  setText('btnBotT', !D.hasBot ? '傀儡未唤醒' : S.bot.on ? '傀儡：工作中' : '傀儡：已暂停');
+  $('#btnSmelt').classList.toggle('hot', smeltMode);
+  setText('btnSmeltT', smeltMode ? '熔炼中（点方块）' : '熔炼模式');
+  const jb = $('#btnJam');
+  jb.hidden = !S.jam;
+  jb.classList.toggle('pulse', S.jam);
+  $('#jamVeil').hidden = !S.jam || (D.unclog && S.bot.on && D.hasBot);
+  B.board.classList.toggle('smelt', smeltMode);
+  B.board.classList.toggle('in-chal', !!S.chal.cur);
+  // 试炼横幅
+  const cb = $('#chalBanner');
+  if (S.chal.cur) {
+    const c = G.CHAL_MAP[S.chal.cur], goal = G.chalGoal(S, S.chal.cur);
+    cb.hidden = false;
+    setHtml('chalBannerT', `<b>试炼 · ${esc(c.name)}</b> ${esc(c.rule)} 目标：${esc(tierFull(goal))}，本轮最高 ${esc(G.tierName(S.run.best) || '—')}，用时 ${fmtTime(S.chal.t)}`);
+  } else cb.hidden = true;
+  // 目标
+  const g = goalInfo();
+  setText('goalT', g.t); setText('goalS', g.s);
+  $('#goalBar').style.width = Math.max(0, Math.min(100, (g.p || 0) * 100)) + '%';
+  // 倍率明细
+  if ($('#multBox').open) {
+    const rows = D.parts.filter(p => p[1] !== 1).map(p => [p[0], G.xm(p[1])]);
+    rows.push(['共鸣链', '×' + G.chainMult(S).toFixed(2)], ['连击', '×' + G.comboMult(S).toFixed(2)]);
+    if (S.ev.frenzy > 0) rows.push(['炼金狂热', '×5']);
+    rows.push(['产出底数', D.M.toFixed(2) + '（每级 ×' + D.M.toFixed(2) + '）'], ['新方块基底', G.tierName(D.b) + '（' + tierShort(D.b) + '）']);
+    rows.push(['棋盘基础产出', fmt(S._bs.sum) + '/秒'], ['总产出', fmt(G.income(S)) + '/秒']);
+    setHtml('multKv', rows.map(r => `<span>${esc(r[0])}</span><span class="num">${esc(r[1])}</span>`).join(''));
+  }
+  renderMeteor();
+}
+function goalInfo() {
+  const best = S.run.best;
+  if (!S.up.golem && S.stats.reforges === 0) return { t: '唤醒炼金傀儡', s: '滑动合并方块攒金币。攒够 100 金币后，在「工坊」购买炼金傀儡，它会替你滑动。', p: S.gold / 100 };
+  if (S.stats.reforges === 0) {
+    if (best < G.REFORGE_TIER) return { t: '炼出红玉（2048）', s: '合成 2048 后可熔炉重铸，换取永久加成的贤者石。本轮最高：' + (G.tierName(best) || '—') + '（' + (best ? tierShort(best) : 0) + '）', p: best / G.REFORGE_TIER };
+    return { t: '熔炉重铸', s: '到「贤者」页重铸：本轮进度清零，换取 ' + fmt(G.reforgeGain(S)) + ' 颗贤者石，并解锁研究与遗物。', p: 1 };
+  }
+  if (S.stats.ascends === 0) {
+    if (S.bestAsc < G.ASCEND_TIER) return { t: '炼成贤者石（2²⁰）', s: '达成后解锁飞升。嬗变基底、傀儡速度和更大的棋盘是关键。本次飞升最高：' + (G.tierName(S.bestAsc) || '—'), p: S.bestAsc / G.ASCEND_TIER };
+    return { t: '飞升', s: '到「飞升」页飞升，可得 ' + fmt(G.ascendGain(S)) + ' 以太。以太升级永久保留。', p: 1 };
+  }
+  if (!S.aeu.trial) return { t: '开启试炼之门', s: '在「飞升」页花 3 以太开启试炼。试炼奖励是通往宇宙卵的必经之路。', p: S.ae / 3 };
+  if (S.best < G.FINAL_TIER) return { t: '炼成宇宙卵（2³⁰）', s: '抵达当前版本的前沿。历史最高：' + G.tierName(S.best) + '，试炼 ' + G.chalTotal(S) + '/24。', p: S.best / G.FINAL_TIER };
+  return { t: '你已抵达前沿', s: '试炼 ' + G.chalTotal(S) + '/24，成就 ' + G.achCount(S) + '/' + G.ACH.length + '。可以继续刷新排行榜纪录。', p: 1 };
+}
+
+/* ---------- 面板 ---------- */
+const TABS = [
+  { id: 'shop', name: '工坊', show: () => true },
+  { id: 'res', name: '研究', show: () => S.stats.reforges > 0 },
+  { id: 'relic', name: '遗物', show: () => S.stats.reforges > 0 || S.relic.embers > 0 },
+  { id: 'sage', name: '贤者', show: () => S.best >= 9 || S.stats.reforges > 0 },
+  { id: 'asc', name: '飞升', show: () => S.best >= 16 || S.stats.ascends > 0 },
+  { id: 'chal', name: '试炼', show: () => S.stats.ascends > 0 },
+  { id: 'ach', name: '成就', show: () => true },
+  { id: 'lb', name: '排行', show: () => true },
+  { id: 'set', name: '设置', show: () => true },
+];
+let curTab = 'shop', paneSig = '', tabSig = '', buyAmt = 1;
+App.setTab = t => { curTab = t; paneSig = '__'; refreshUI(true); };
+function renderTabs() {
+  const vis = TABS.filter(t => t.show());
+  const sig = vis.map(t => t.id).join(',') + '|' + curTab;
+  if (sig !== tabSig) {
+    tabSig = sig;
+    if (!vis.some(t => t.id === curTab)) curTab = 'shop';
+    $('#tabs').innerHTML = vis.map(t => `<button class="tab${t.id === curTab ? ' act' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === curTab}">${t.name}<i class="dot" hidden></i></button>`).join('');
+  }
+  // 小红点：新解锁未查看
+  for (const t of vis) {
+    const b = $(`[data-tab="${t.id}"] .dot`); if (!b) continue;
+    let dot = false;
+    if (t.id !== curTab) {
+      if (!S.seen['tab_' + t.id] && t.id !== 'shop' && t.id !== 'ach' && t.id !== 'lb' && t.id !== 'set') dot = true;
+      if (t.id === 'sage' && G.reforgeGain(S) > 0 && S.stats.reforges === 0) dot = true;
+      if (t.id === 'asc' && G.ascendGain(S) > 0 && S.stats.ascends === 0) dot = true;
+    }
+    b.hidden = !dot;
+  }
+  S.seen['tab_' + curTab] = 1;
+}
+function refreshUI(force) {
+  refreshTop(); refreshLeft(); renderTabs(); renderPane(force);
+}
+const P = {}; // 每个标签页的 sig/build/update
+function renderPane(force) {
+  const t = P[curTab];
+  const pane = $('#pane');
+  const sig = curTab + ':' + (t.sig ? t.sig() : '');
+  if (force || sig !== paneSig) { const st = pane.scrollTop; pane.innerHTML = t.build(); paneSig = sig; if (!force) pane.scrollTop = st; }
+  t.update && t.update(pane);
+}
+function costBtn(btn, o) {
+  // o: {max, lock, cost, can, label, currency}
+  const lbl = btn.querySelector('.bl'), c = btn.querySelector('b');
+  let a = '', b = '', dis = false, can = false, max = false;
+  if (o.max) { a = '已满级'; b = '—'; dis = true; max = true; }
+  else if (o.lock) { a = o.lock; b = ''; dis = true; }
+  else { a = o.label || '升级'; b = fmt(o.cost) + (o.currency ? ' ' + o.currency : ''); can = o.can; dis = !o.can; }
+  if (lbl.textContent !== a) lbl.textContent = a;
+  if (c.textContent !== b) c.textContent = b;
+  btn.disabled = dis; btn.classList.toggle('can', can); btn.classList.toggle('max', max);
+}
+
+/* 工坊 */
+function upVisible(u) {
+  const L = S.up[u.id] || 0;
+  if (u.req && !u.req(S)) return u.id === 'golem';
+  if (L > 0 || S.seen['u_' + u.id]) return true;
+  if (u.id === 'golem' || u.id === 'furnace' || u.id === 'touch') return true;
+  if (S.gold >= u.cost(L) * 0.3) { S.seen['u_' + u.id] = 1; return true; }
+  return false;
+}
+P.shop = {
+  sig: () => G.UPG.filter(upVisible).map(u => u.id).join(',') + '|' + (S.psu.autobuy ? 1 : 0),
+  build() {
+    let h = `<div class="row2" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+      <p class="note" style="margin:0">金币升级在重铸后清零。</p>
+      <div class="seg" role="group" aria-label="购买数量">${[[1, '×1'], [10, '×10'], [0, '最大']].map(([v, l]) => `<button data-act="amt" data-v="${v}" class="${buyAmt === v ? 'act' : ''}">${l}</button>`).join('')}</div></div>`;
+    const groups = {};
+    for (const u of G.UPG) if (upVisible(u)) (groups[u.g] = groups[u.g] || []).push(u);
+    for (const g of ['产出', '傀儡', '棋盘', '炼成']) {
+      if (!groups[g]) continue;
+      h += `<h3>${g}</h3>`;
+      for (const u of groups[g]) {
+        h += `<div class="row" data-id="${u.id}"><div class="m"><div class="nm">${esc(u.name)}<span class="lv"></span></div><div class="ef"></div><div class="nx">${esc(u.next)}</div></div>`;
+        if (S.psu.autobuy) h += `<label class="ab" title="自动购买"><input type="checkbox" data-act="auto" data-id="${u.id}"${S.auto[u.id] === false ? '' : ' checked'}>自动</label>`;
+        h += `<button class="buy" data-act="buy" data-id="${u.id}"><span class="bl"></span><b class="num"></b></button></div>`;
+      }
+    }
+    return h;
+  },
+  update(pane) {
+    for (const row of pane.querySelectorAll('.row[data-id]')) {
+      const u = G.UPG_MAP[row.dataset.id], L = S.up[u.id] || 0;
+      const lv = row.querySelector('.lv'), lt = u.max === Infinity ? 'Lv ' + L : 'Lv ' + L + '/' + u.max;
+      if (lv.textContent !== lt) lv.textContent = lt;
+      const ef = row.querySelector('.ef'), et = u.eff(L);
+      if (ef.textContent !== et) ef.textContent = et;
+      const btn = row.querySelector('.buy');
+      if (L >= u.max) { costBtn(btn, { max: 1 }); continue; }
+      const lock = G.upLocked(S, u.id);
+      if (lock) { costBtn(btn, { lock }); continue; }
+      let n = buyAmt === 0 ? Math.max(1, G.maxAffordable(S, u.id)) : buyAmt, cost = 0, k = 0;
+      for (; k < n && L + k < u.max; k++) cost += u.cost(L + k);
+      costBtn(btn, { cost, can: S.gold >= cost, label: k > 1 ? '升 ' + k + ' 级' : '升级' });
+    }
+  },
+};
+/* 研究 */
+P.res = {
+  sig: () => S.res.q.map(q => q.id).join(',') + '|' + S._D.resSlots + '|' + ((S.up.expand || 0) >= 3 || S.res.lv.fold ? 1 : 0),
+  build() {
+    let h = `<p class="note">研究永久保留，按真实时间推进（离线也算）。开始时一次性支付金币；中途取消不退款。</p><div class="card"><div class="row2"><b>研究台</b><span class="nx" id="resSlots"></span></div>`;
+    if (!S.res.q.length) h += '<p class="empty" style="margin:4px 0 0">研究台空着，从下方选一项开始。</p>';
+    for (const q of S.res.q) h += `<div style="margin-top:8px" data-q="${q.id}"><div class="row2"><span>${esc(G.RES_MAP[q.id].name)} → Lv${(S.res.lv[q.id] || 0) + 1}</span><span class="nx num qt"></span></div><div class="prog"><i></i></div><button class="btn" style="min-height:28px;padding:3px 10px;margin-top:6px;font-size:12px" data-act="rescancel" data-id="${q.id}">取消</button></div>`;
+    h += '</div>';
+    for (const r of G.RES) {
+      if (r.id === 'fold' && !((S.up.expand || 0) >= 3 || S.res.lv.fold)) continue;
+      h += `<div class="row" data-id="${r.id}"><div class="m"><div class="nm">${esc(r.name)}<span class="lv"></span></div><div class="ef"></div><div class="nx">${esc(r.next)} · <span class="tm"></span></div></div><button class="buy" data-act="res" data-id="${r.id}"><span class="bl"></span><b class="num"></b></button></div>`;
+    }
+    return h;
+  },
+  update(pane) {
+    const D = S._D;
+    setText('resSlots', S.res.q.length + ' / ' + D.resSlots + ' 槽 · 速度 ' + G.xm(D.resSpeed));
+    for (const q of S.res.q) {
+      const box = pane.querySelector(`[data-q="${q.id}"]`); if (!box) continue;
+      box.querySelector('.qt').textContent = '剩余 ' + fmtTime(q.left / D.resSpeed);
+      box.querySelector('.prog i').style.width = (100 * (1 - q.left / q.T)) + '%';
+    }
+    for (const row of pane.querySelectorAll('.row[data-id]')) {
+      const r = G.RES_MAP[row.dataset.id], L = S.res.lv[r.id] || 0;
+      row.querySelector('.lv').textContent = 'Lv ' + L + '/' + r.max;
+      row.querySelector('.ef').textContent = r.eff(L);
+      row.querySelector('.tm').textContent = L < r.max ? '耗时 ' + fmtTime(r.time(L) / D.resSpeed) : '已完成';
+      const st = G.resStatus(S, r.id), btn = row.querySelector('.buy');
+      if (st === 'max') costBtn(btn, { max: 1 });
+      else if (st === 'running') costBtn(btn, { lock: '进行中' });
+      else if (st === 'full') costBtn(btn, { lock: '研究台已满' });
+      else costBtn(btn, { cost: r.cost(L), can: st === 'ok', label: '开始研究' });
+    }
+  },
+};
+/* 遗物 */
+P.relic = {
+  sig: () => Object.keys(S.relic.own).map(k => k + S.relic.own[k]).join(',') + '|' + S.relic.eq.join(',') + '|' + S._D.relicSlots,
+  build() {
+    const D = S._D;
+    let h = `<div class="card"><div class="row2"><div><div class="nx">余烬</div><div class="big num" id="emb"></div></div><button class="btn primary" data-act="roll" id="rollBtn">开启秘匣</button></div>
+      <p class="note" style="margin:8px 0 0">余烬来自重铸、熔炼紫晶（2¹²）及以上的方块，以及陨星。重复获得的遗物会升级，最高 ${G.RELIC_MAX} 级。</p></div>
+      <h3>已装备 ${S.relic.eq.length} / ${D.relicSlots}</h3><div class="relics">`;
+    const sorted = G.RELICS.slice().sort((a, b) => (S.relic.own[b.id] ? 1 : 0) - (S.relic.own[a.id] ? 1 : 0) || a.r - b.r);
+    for (const r of sorted) {
+      const L = S.relic.own[r.id] || 0, eq = S.relic.eq.indexOf(r.id) >= 0;
+      if (!L) { h += `<div class="relic r${r.r} unk"><span class="rn">未发现</span><span class="rr">${G.RARITY[r.r]}</span></div>`; continue; }
+      h += `<div class="relic r${r.r}${eq ? ' eq' : ''}"><span class="rn">${esc(r.name)}</span><span class="rr">${G.RARITY[r.r]} · Lv${L}/${G.RELIC_MAX}</span><span>${esc(r.d(L))}</span>
+        <button data-act="equip" data-id="${r.id}"${!eq && S.relic.eq.length >= D.relicSlots ? ' disabled' : ''}>${eq ? '卸下' : S.relic.eq.length >= D.relicSlots ? '槽位已满' : '装备'}</button></div>`;
+    }
+    return h + '</div>';
+  },
+  update() {
+    setText('emb', fmt(S.relic.embers));
+    const b = $('#rollBtn'); if (!b) return;
+    const c = G.rollCost(S), all = G.RELICS.every(r => (S.relic.own[r.id] || 0) >= G.RELIC_MAX);
+    const t = all ? '已集齐' : '开启秘匣 · ' + fmt(c) + ' 余烬';
+    if (b.textContent !== t) b.textContent = t;
+    b.disabled = all || S.relic.embers < c;
+  },
+};
+/* 贤者 */
+function prestigeRows(list, cur, curName) {
+  let h = '';
+  for (const u of list) h += `<div class="row" data-id="${u.id}"><div class="m"><div class="nm">${esc(u.name)}<span class="lv"></span></div><div class="ef"></div><div class="nx">${esc(u.next)}</div></div><button class="buy" data-act="${cur}" data-id="${u.id}"><span class="bl"></span><b class="num"></b></button></div>`;
+  return h;
+}
+function updPrestigeRows(pane, list, lv, have, curName) {
+  for (const row of pane.querySelectorAll('.row[data-id]')) {
+    const u = list.find(x => x.id === row.dataset.id); if (!u) continue;
+    const L = lv[u.id] || 0;
+    row.querySelector('.lv').textContent = u.max === Infinity ? 'Lv ' + L : 'Lv ' + L + '/' + u.max;
+    row.querySelector('.ef').textContent = u.eff(L);
+    const btn = row.querySelector('.buy');
+    if (L >= u.max) costBtn(btn, { max: 1 });
+    else costBtn(btn, { cost: u.cost(L), can: have >= u.cost(L), currency: curName });
+  }
+}
+P.sage = {
+  sig: () => (S.run.best >= G.REFORGE_TIER ? 1 : 0) + '|' + (S.chal.cur || ''),
+  build() {
+    let h = `<div class="card"><div class="nx">熔炉重铸</div>`;
+    if (S.run.best < G.REFORGE_TIER) h += `<p style="margin:4px 0">本轮合成出 <b>${esc(tierFull(G.REFORGE_TIER))}</b> 后可重铸。本轮最高：<b id="sgBest"></b></p>`;
+    else h += `<div class="row2"><div>可得 <span class="big num" id="sgGain"></span> 贤者石<div class="nx" id="sgEmb"></div></div><button class="btn primary" data-act="reforge">重铸</button></div>`;
+    h += `<p class="note" style="margin:8px 0 0">重铸会清空金币、工坊升级和棋盘；贤者石、研究、遗物、成就保留。获得量随本轮累计金币增长。${S.chal.cur ? '<br>你正在试炼中，重铸会放弃本次试炼。' : ''}</p></div>
+      <div class="card"><div class="row2"><span>未花费的贤者石 <b class="num" id="sgPs"></b></span><span class="nx" id="sgWard"></span></div></div><h3>贤者之道</h3>`;
+    return h + prestigeRows(G.PSU, 'psu');
+  },
+  update(pane) {
+    setText('sgBest', G.tierName(S.run.best) || '—');
+    setText('sgGain', fmt(G.reforgeGain(S)));
+    setText('sgEmb', '另得 ' + fmt(G.reforgeEmbers(S)) + ' 余烬');
+    setText('sgPs', fmt(S.ps));
+    setText('sgWard', '产出 ' + G.xm(Math.pow(1 + S.ps, S._D.wardExp)));
+    updPrestigeRows(pane, G.PSU, S.psu, S.ps, '石');
+  },
+};
+/* 飞升 */
+P.asc = {
+  sig: () => (S.bestAsc >= G.ASCEND_TIER ? 1 : 0) + '|' + (S.aeu.autoRef ? 1 : 0) + '|' + S.autoRef.on + S.autoRef.x,
+  build() {
+    let h = `<div class="card"><div class="nx">飞升</div>`;
+    if (S.bestAsc < G.ASCEND_TIER) h += `<p style="margin:4px 0">在本次飞升周期内合成出 <b>${esc(tierFull(G.ASCEND_TIER))}</b> 后可飞升。目前最高：<b id="asBest"></b></p>`;
+    else h += `<div class="row2"><div>可得 <span class="big num" id="asGain"></span> 以太</div><button class="btn primary" data-act="ascend">飞升</button></div>`;
+    h += `<p class="note" style="margin:8px 0 0">飞升会额外清空贤者石与贤者之道。以太、以太矩阵、研究、遗物、试炼与成就永久保留。以太获得量随本周期累计的贤者石增长。</p></div>
+      <div class="card"><span>以太 <b class="num" id="asAe"></b></span></div>`;
+    if (S.aeu.autoRef) {
+      h += `<div class="card"><div class="toggle-row" style="border:0;padding-top:0"><span>自动重铸</span><label class="ab"><input type="checkbox" data-act="autoref"${S.autoRef.on ? ' checked' : ''}>启用</label></div>
+        <div class="row2"><span class="nx">当可得贤者石达到现有的</span><div class="seg">${[[2, '2 倍'], [5, '5 倍'], [20, '20 倍'], [200, '200 倍']].map(([v, l]) => `<button data-act="autorefx" data-v="${v}" class="${S.autoRef.x === v ? 'act' : ''}">${l}</button>`).join('')}</div></div><p class="note" style="margin:6px 0 0">试炼中不会自动重铸。</p></div>`;
+    }
+    return h + '<h3>以太矩阵</h3>' + prestigeRows(G.AEU, 'aeu');
+  },
+  update(pane) {
+    setText('asBest', G.tierName(S.bestAsc) || '—');
+    setText('asGain', fmt(G.ascendGain(S)));
+    setText('asAe', fmt(S.ae));
+    updPrestigeRows(pane, G.AEU, S.aeu, S.ae, '以太');
+  },
+};
+/* 试炼 */
+P.chal = {
+  sig: () => (S.aeu.trial ? 1 : 0) + '|' + (S.chal.cur || '') + '|' + JSON.stringify(S.chal.done),
+  build() {
+    if (!S.aeu.trial) return `<p class="note">在「飞升」页用 3 以太开启「试炼之门」后，这里会出现八项试炼。</p>`;
+    let h = `<p class="note">进入试炼会立即重铸（能拿到的贤者石照常结算），然后在限制下开始新的一轮。达成目标即完成，限制解除，本轮可以继续。每项试炼有三档，奖励逐档叠加。已完成 ${G.chalTotal(S)}/24。</p>`;
+    for (const c of G.CHAL) {
+      const d = S.chal.done[c.id] || 0, cur = S.chal.cur === c.id, goal = G.chalGoal(S, c.id);
+      h += `<div class="chal${cur ? ' cur' : ''}"><div class="row2"><span class="cn">${esc(c.name)}</span>`;
+      if (cur) h += `<button class="btn danger" data-act="chalquit">放弃</button>`;
+      else if (goal !== null) h += `<button class="btn" data-act="chalgo" data-id="${c.id}"${S.chal.cur ? ' disabled' : ''}>进入</button>`;
+      else h += `<span class="nx">全部完成</span>`;
+      h += `</div><div class="nx">${esc(c.rule)}</div><div class="pips">${c.goals.map((g, i) => `<span class="${i < d ? 'ok' : ''}">${['Ⅰ', 'Ⅱ', 'Ⅲ'][i]} ${esc(G.tierName(g))}</span>`).join('')}</div><div class="nx">每档奖励：${esc(c.reward)}${d ? '（已获 ' + d + ' 档）' : ''}</div></div>`;
+    }
+    return h;
+  },
+};
+/* 成就 */
+P.ach = {
+  sig: () => G.achCount(S),
+  build() {
+    const n = G.achCount(S);
+    let h = `<div class="card"><div class="row2"><span>已达成 <b class="num">${n}</b> / ${G.ACH.length}</span><span>产出 <b class="num">${G.xm(Math.pow(1.03, n))}</b></span></div><p class="note" style="margin:6px 0 0">每个成就使金币产出 ×1.03，永久有效。</p></div><div class="achs">`;
+    for (const a of G.ACH) h += `<div class="ach${S.ach[a.id] ? ' ok' : ''}"><b>${esc(a.name)}</b>${esc(a.desc)}</div>`;
+    return h + '</div>';
+  },
+};
+/* 排行 */
+P.lb = {
+  sig: () => (window.Cloud ? Cloud.lbVersion : 0) + '|' + (window.Cloud ? Cloud.status : ''),
+  build() { return window.Cloud ? Cloud.renderBoard() : '<p class="empty">排行榜加载中…</p>'; },
+};
+/* 设置 */
+P.set = {
+  sig: () => [S.set.fmt, S.set.anim, S.set.theme || 'auto', window.Cloud ? Cloud.status : '', window.Cloud ? Cloud.lastSync : 0].join('|'),
+  build() {
+    const st = S.stats;
+    const cl = window.Cloud ? Cloud.describe() : '本地存档';
+    return `<h3>显示</h3>
+      <div class="toggle-row"><span>外观</span><div class="seg">${[['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([v, l]) => `<button data-act="theme" data-v="${v}" class="${(S.set.theme || 'auto') === v ? 'act' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="toggle-row"><span>数字格式</span><div class="seg">${[['cn', '万·亿·兆'], ['sci', '科学计数']].map(([v, l]) => `<button data-act="fmt" data-v="${v}" class="${S.set.fmt === v ? 'act' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="toggle-row"><span>方块动画</span><label class="ab"><input type="checkbox" data-act="anim"${S.set.anim ? ' checked' : ''}>开启</label></div>
+      <h3>存档</h3>
+      <div class="card"><div>${cl}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="cloudsave"${window.Cloud && Cloud.canSync() ? '' : ' disabled'}>立即上传云存档</button><button class="btn" data-act="cloudload"${window.Cloud && Cloud.canSync() ? '' : ' disabled'}>读取云存档</button></div></div>
+      <p class="note">导出的存档是一段文本，可以粘贴到别处保存，或在另一台设备导入。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">导出存档</button><button class="btn" data-act="import">导入存档</button><button class="btn danger" data-act="reset">删除存档重新开始</button></div>
+      <textarea class="save" id="saveBox" aria-label="存档文本" placeholder="导出的存档会出现在这里；导入时把存档粘贴进来。" style="margin-top:8px"></textarea>
+      <h3>统计</h3><div class="kv" style="font-size:13px">
+        <span>游玩时间</span><span class="num">${fmtTime(st.play)}</span><span>累计金币</span><span class="num">${fmt(S.totalGold)}</span>
+        <span>滑动次数（手动）</span><span class="num">${fmt(st.moves)}（${fmt(st.manual)}）</span><span>合成次数</span><span class="num">${fmt(st.merges)}</span>
+        <span>历史最高方块</span><span>${S.best ? esc(tierFull(S.best)) : '—'}</span><span>最长共鸣链 / 最高连击</span><span class="num">${st.maxChain} / ${st.maxCombo}</span>
+        <span>重铸 / 飞升</span><span class="num">${st.reforges} / ${st.ascends}</span><span>熔炼 / 陨星 / 沙漏</span><span class="num">${st.smelts} / ${st.meteors} / ${st.sands}</span>
+        <span>累计贤者石 / 以太</span><span class="num">${fmt(S.psTotal)} / ${fmt(S.aeTotal)}</span></div>
+      <h3>玩法速览</h3>
+      <div class="nx" style="font-size:13px;line-height:1.7">
+      <p>方向键、WASD 或在棋盘上滑动来合并方块。每个方块每秒产出金币，等级每高一级，产出 ×3。</p>
+      <p>相邻且逐级递减的方块会连成「共鸣链」（棋盘上的金线），链越长加成越高：把大方块蛇形排在角落最划算。连续合成会叠加连击。</p>
+      <p>棋盘卡死时可以「疏通」：熔掉最低级的方块换金币。熔炼模式下点任意方块即可熔炼；紫晶（2¹²）及以上的方块会留下余烬，用来开启遗物秘匣。</p>
+      <p>三道门槛：合成红玉（2048）可重铸，炼成贤者石（2²⁰）可飞升，炼成宇宙卵（2³⁰）抵达当前版本的前沿。</p></div>`;
+  },
+};
+
+/* ---------- 动作 ---------- */
+function confirmOr(key, title, body, fn) {
+  modal(title, body, [{ label: '取消' }, { label: '确定', kind: 'primary', fn }]);
+}
+const ACT = {
+  amt: el => { buyAmt = +el.dataset.v; paneSig = '__'; },
+  buy: el => { const id = el.dataset.id; const n = buyAmt === 0 ? 1000 : buyAmt; if (G.buyUp(S, id, n)) { B.dirty = true; if (id === 'expand') { layoutBoard(); B.nodes.forEach(n => n.remove()); B.nodes.clear(); } } },
+  auto: el => { S.auto[el.dataset.id] = el.checked; },
+  res: el => { G.startRes(S, el.dataset.id); paneSig = '__'; },
+  rescancel: el => { confirmOr('rc', '取消研究', '<p>已支付的金币不会退还。确定取消？</p>', () => { G.cancelRes(S, el.dataset.id); paneSig = '__'; }); },
+  roll: () => {
+    const r = G.rollRelic(S); if (!r) return;
+    const d = G.RELIC_MAP[r.id];
+    toast((r.isNew ? '新遗物 ' : '遗物升级 ') + '<b>' + esc(d.name) + '</b>（' + G.RARITY[d.r] + '）Lv' + r.lv + '：' + esc(d.d(r.lv)), 'gold');
+    paneSig = '__';
+  },
+  equip: el => { G.toggleEquip(S, el.dataset.id); paneSig = '__'; B.dirty = true; },
+  psu: el => { if (G.buyPsu(S, el.dataset.id)) B.dirty = true; },
+  aeu: el => { if (G.buyAeu(S, el.dataset.id)) { B.dirty = true; paneSig = '__'; tabSig = '__'; } },
+  reforge: () => {
+    const g = G.reforgeGain(S); if (!g) return;
+    const go = () => { const got = G.doReforge(S); if (got) { toast('重铸完成：+' + fmt(got) + ' 贤者石', 'gold'); afterReset(); } };
+    if (S.stats.reforges === 0) confirmOr('ref', '熔炉重铸', `<p>本轮的金币、工坊升级与棋盘会熔回炉中，换来 <b>${fmt(g)}</b> 颗贤者石。</p><p>贤者石本身就会提高产出，也可以在「贤者之道」中换取永久强化。重铸后还会解锁研究与遗物。</p>`, go);
+    else go();
+  },
+  ascend: () => {
+    const g = G.ascendGain(S); if (!g) return;
+    confirmOr('asc', '飞升', `<p>贤者石、贤者之道和本轮进度都将清空，换来 <b>${fmt(g)}</b> 以太。</p><p>研究、遗物、成就、试炼与以太矩阵永久保留。</p>`, () => { const got = G.doAscend(S); if (got) { toast('飞升完成：+' + fmt(got) + ' 以太', 'gold'); afterReset(); } });
+  },
+  autoref: el => { S.autoRef.on = el.checked; },
+  autorefx: el => { S.autoRef.x = +el.dataset.v; paneSig = '__'; },
+  chalgo: el => {
+    const c = G.CHAL_MAP[el.dataset.id], goal = G.chalGoal(S, c.id);
+    confirmOr('ch', '试炼 · ' + c.name, `<p>${esc(c.rule)}</p><p>目标：合成 <b>${esc(tierFull(goal))}</b>。奖励：${esc(c.reward)}。</p><p>进入后立即重铸${G.reforgeGain(S) ? '（可得 ' + fmt(G.reforgeGain(S)) + ' 贤者石）' : ''}。</p>`, () => { if (G.enterChal(S, c.id)) afterReset(); });
+  },
+  chalquit: () => confirmOr('cq', '放弃试炼', '<p>限制会立即解除，本轮继续，但这次试炼不计完成。</p>', () => { G.abandonChal(S); B.dirty = true; paneSig = '__'; }),
+  theme: el => { S.set.theme = el.dataset.v; applyTheme(); paneSig = '__'; },
+  fmt: el => { S.set.fmt = el.dataset.v; G.opts.fmt = S.set.fmt; paneSig = '__'; },
+  anim: el => { S.set.anim = el.checked; },
+  export: () => { const box = $('#saveBox'); box.value = btoa(unescape(encodeURIComponent(G.serialize(S)))); box.select(); toast('存档已导出到下方文本框，请复制保存。'); },
+  import: () => {
+    const txt = ($('#saveBox').value || '').trim();
+    if (!txt) { toast('先把存档文本粘贴到下方文本框。', 'bad'); return; }
+    let ns; try { ns = G.deserialize(decodeURIComponent(escape(atob(txt)))); } catch (e) { toast('无法读取这段存档文本，请检查是否完整。', 'bad'); return; }
+    confirmOr('imp', '导入存档', '<p>当前进度会被替换。确定导入？</p>', () => App.replaceState(ns, '存档已导入'));
+  },
+  reset: () => confirmOr('rs1', '删除存档', '<p>所有进度（包括云存档）都会清空，无法恢复。</p>', () => confirmOr('rs2', '再确认一次', '<p>真的要从一块铅重新开始吗？</p>', () => {
+    const ns = G.newState(); App.replaceState(ns, '已重新开始'); if (window.Cloud) Cloud.pushNow(true);
+  })),
+  cloudsave: () => window.Cloud && Cloud.pushNow(true),
+  cloudload: () => window.Cloud && Cloud.pullNow(),
+};
+function afterReset() {
+  B.nodes.forEach(n => n.remove()); B.nodes.clear(); layoutBoard(); B.dirty = true; paneSig = '__'; tabSig = '__'; smeltMode = false; saveLocal();
+  if (window.Cloud) Cloud.markDirty();
+}
+function applyTheme() {
+  const t = S.set.theme || 'auto';
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+}
+
+/* ---------- 启动 ---------- */
+function init() {
+  const raw = loadLocal();
+  let offSec = 0;
+  if (raw) { try { S = G.deserialize(raw); offSec = (Date.now() - (S.last || Date.now())) / 1000; } catch (e) { S = null; } }
+  const fresh = !S;
+  if (!S) S = G.newState();
+  G.opts.fmt = S.set.fmt || 'cn';
+  applyTheme();
+  B.wrap = $('#boardWrap'); B.board = $('#board'); B.grid = $('#grid'); B.tiles = $('#tiles'); B.svg = $('#chainSvg'); B.fx = $('#fx');
+  layoutBoard(); renderTiles(false);
+  bindInput();
+  $('#pane').addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (f && el.type !== 'checkbox') { f(el); refreshUI(false); } });
+  $('#pane').addEventListener('change', e => { const el = e.target.closest('[data-act]'); if (el && el.type === 'checkbox') { const f = ACT[el.dataset.act]; f && f(el); } });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { curTab = b.dataset.tab; tabSig = '__'; paneSig = '__'; refreshUI(true); $('#pane').scrollTop = 0; } });
+  $('#btnBot').onclick = () => { S.bot.on = !S.bot.on; };
+  $('#btnSmelt').onclick = () => { smeltMode = !smeltMode; };
+  $('#btnJam').onclick = () => { const r = G.jamClear(S); if (r) { B.dirty = true; if (r.gold) toast('疏通：熔掉 ' + r.removed.length + ' 个方块，+' + fmt(r.gold) + ' 金币'); } };
+  $('#multBox').addEventListener('toggle', () => refreshLeft());
+  window.addEventListener('resize', () => { layoutBoard(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveLocal(); window.Cloud && Cloud.flush(); } });
+  window.addEventListener('pagehide', () => saveLocal());
+  setInterval(logic, 50);
+  setInterval(() => { saveLocal(); }, 15000);
+  requestAnimationFrame(frame);
+  refreshUI(true);
+  if (offSec > 90) offline(offSec);
+  else if (fresh) modal('点石成金', `<p>这是一块会产金币的 2048 棋盘。</p><p>用方向键、WASD 或在棋盘上滑动来合并方块。每个方块每秒产出金币，越高级产得越多：铅 → 锡 → 铁 → 铜 → 汞 → 银 → 金……</p><p>攒够 100 金币就去「工坊」唤醒炼金傀儡，它会替你滑动。</p>`, [{ label: '开始炼金', kind: 'primary' }]);
+  lastLogic = Date.now();
+  if (window.Cloud) Cloud.init();
+}
+App.init = init;
+App.markDirty = () => { B.dirty = true; };
+App.tierFull = tierFull;
+App.esc = esc;
+document.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"78694dd907a245f5a9176ee8479b2a13","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
