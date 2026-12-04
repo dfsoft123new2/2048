@@ -256,6 +256,43 @@ textarea.save { width: 100%; height: 80px; font: 12px/1.4 ui-monospace, Menlo, m
 .toast b { font-family: "Noto Serif SC", serif; }
 @keyframes tin { from { transform: translateY(8px); opacity: 0; } }
 
+/* ---------- 卷二 · 破卵 ---------- */
+.tile.sprout .face::before { content: ""; position: absolute; top: calc(var(--cell) * .08); left: calc(var(--cell) * .09); width: max(6px, calc(var(--cell) * .14)); height: max(6px, calc(var(--cell) * .14)); background: #86d861; border-radius: 0 85% 0 85%; box-shadow: 0 0 0 1px rgba(16,56,8,.65); }
+@keyframes grain { 50% { box-shadow: 0 0 24px 4px rgba(255,236,170,.75) inset, 0 0 0 1px rgba(255,240,190,.8) inset; } }
+.t50 .face { animation: grain 3.2s ease-in-out infinite; }
+.term { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 7px 12px 8px; font-size: 13px; }
+.term .tn { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 18px; letter-spacing: .16em; color: var(--patina); line-height: 1.2; }
+.term .td { flex: 1; min-width: 12em; }
+.term .tl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.term .wheel { display: flex; gap: 2px; width: 100%; }
+.term .wheel i { flex: 1; height: 3px; border-radius: 2px; background: var(--panel-2); }
+.term .wheel i.on { background: var(--patina-soft); }
+.term .wheel i.cur { background: var(--brass-hi); }
+.btn.mini { min-height: 28px; padding: 3px 10px; font-size: 12px; }
+.codex-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.codex-row:last-of-type { border-bottom: 0; }
+.sw { --cell: 46px; width: 46px; height: 46px; flex-shrink: 0; }
+.sw .face { border-radius: 9px; }
+.sw.unk .face { background: var(--panel-2); color: var(--muted); border: 1px dashed var(--line); box-shadow: none; }
+.codex-row .cn { font-family: "Noto Serif SC", serif; font-weight: 600; font-size: 15px; }
+.codex-row .cn small { font-family: "Fraunces", Georgia, serif; font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 8px; }
+.codex-row .cl { font-size: 13px; line-height: 1.7; }
+.codex-row.unk .cl, .codex-row.unk .cn { color: var(--muted); }
+.codex-arc { font-family: "Noto Serif SC", serif; font-size: 13px; color: var(--brass); margin: 16px 0 2px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.form { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--panel-2); font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; line-height: 1.55; }
+.form b { font-family: "Noto Serif SC", serif; font-size: 15px; color: var(--muted); font-weight: 600; }
+.form.ok { background: var(--patina-soft); border-color: var(--patina); color: var(--ink); }
+.form.ok b { color: var(--ink); }
+.cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.term-card { border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.term-card b { display: block; font-family: "Noto Serif SC", serif; font-size: 14px; color: var(--ink); font-weight: 600; }
+.term-card.seen { background: var(--panel-2); }
+.term-card.cur { border-color: var(--brass-hi); box-shadow: 0 0 0 1px var(--brass-hi) inset; color: var(--ink); }
+.modal ul { padding-left: 1.2em; margin: 8px 0; }
+.modal li { margin: 4px 0; }
+
+
 
 </style>
 </head>
@@ -266,6 +303,7 @@ textarea.save { width: 100%; height: 80px; font: 12px/1.4 ui-monospace, Menlo, m
   <div class="chips">
     <span class="chip" id="cPs" hidden>贤者石 <b class="num" id="cPsV">0</b></span>
     <span class="chip" id="cAe" hidden>以太 <b class="num" id="cAeV">0</b></span>
+    <span class="chip" id="cSh" hidden>卵壳 <b class="num" id="cShV">0</b></span>
     <span class="chip" id="cEm" hidden>余烬 <b class="num" id="cEmV">0</b></span>
   </div>
   <div class="cloud" id="cloud"><i></i><span>本地存档</span></div>
@@ -277,6 +315,11 @@ textarea.save { width: 100%; height: 80px; font: 12px/1.4 ui-monospace, Menlo, m
       <div><div class="k">共鸣链</div><div class="v num" id="stChain">—</div></div>
       <div><div class="k">连击</div><div class="v num" id="stCombo">0</div></div>
       <div><div class="k">傀儡</div><div class="v" id="stBot">未唤醒</div></div>
+    </div>
+    <div class="term" id="termBar" hidden aria-live="polite">
+      <span class="tn" id="termName"></span><span class="td" id="termDesc"></span><span class="tl num" id="termLeft"></span>
+      <button class="btn mini" id="btnSkip" hidden>拨历</button>
+      <div class="wheel" id="termWheel" aria-hidden="true"></div>
     </div>
     <div class="board-wrap" id="boardWrap">
       <div class="board" id="board" aria-label="2048 棋盘，用方向键或滑动操作">
@@ -310,16 +353,73 @@ textarea.save { width: 100%; height: 80px; font: 12px/1.4 ui-monospace, Menlo, m
 let rand = Math.random;
 
 /* ---------- 常量 ---------- */
-const BOARD_SIZES = [[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[7,8],[8,8]];
-const TIER_NAMES = ['', '铅','锡','铁','铜','汞','银','金','琥珀','翡翠','青金','红玉','紫晶','黑曜','星铁','月华','日精','星云','以太','虚空','贤者石','混沌','创世','永劫','无相','太一','鸿蒙','归墟','元初','太初','宇宙卵'];
+const BOARD_SIZES = [[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[7,8],[8,8],[8,9],[9,9]];
+const TIER_NAMES = ['', '铅','锡','铁','铜','汞','银','金','琥珀','翡翠','青金','红玉','紫晶','黑曜','星铁','月华','日精','星云','以太','虚空','贤者石','混沌','创世','永劫','无相','太一','鸿蒙','归墟','元初','太初','宇宙卵',
+  // 卷二 · 破卵：卵被啄开 → 三魂 → 山海之物 → 内丹 → 庄子 → 一粟
+  '啐啄','胎光','爽灵','幽精','息壤','弱水','若木','建木','烛阴','琅玕',
+  '黄芽','玄珠','刀圭','谷神','玄牝','心斋','坐忘','朝彻','见独','一粟'];
+const TIER_LORE = ['',
+  '沉、软、灰。每个炼金师都从它开始，也都嫌弃过它。',
+  '弯折时会发出细细的“锡鸣”，像是在抗议。',
+  '生锈，是它在慢慢回到泥土里去。',
+  '钟鼎、钱币、门环——人间的声响，多半是铜发出来的。',
+  '唯一不肯站着的金属，在掌心里滚来滚去。',
+  '月亮的颜色，也是验毒的颜色。',
+  '不锈，不朽，贵得不讲道理。点石成金，说的就是这一块。',
+  '松脂花了几千万年，把一只小虫子熬成了一个故事。',
+  '古人以为，这是翡鸟与翠鸟的羽毛落进了石头里。',
+  '碾碎了能调出最贵的蓝。画师舍不得把它用在天空以外的地方。',
+  '第一道门槛。从这一块起，熔炉开始认得你。',
+  '传说佩戴它就不会醉。炼金师们集体试过，没用。',
+  '岩浆冷得太快，来不及结晶，于是成了一面黑色的镜子。',
+  '从天上掉下来的铁。用它铸剑的人说，剑里有星光。',
+  '夜里接一捧月光，炼成一块不会化的凉。',
+  '正午的太阳压成一枚，捧在手里烫得直换手。',
+  '恒星的产房，雾蒙蒙一团，还没想好要生几个。',
+  '古人说天上充满一种比空气还轻的东西。后来证明没有——但在这块棋盘上有。',
+  '什么都没有。可“什么都没有”也算一样东西，所以它也占一格。',
+  '炼金术士追了一千年的石头。你是在一块 2048 棋盘上把它拼出来的。',
+  '还没被分开的天和地，像一锅没搅匀的粥。',
+  '第一天，有了光；第二天，有了更多方块。',
+  '天人每百年用衣袖拂一次巨石，拂平它所需的时间叫一劫。永劫是很多块石头。',
+  '它本没有形状，方块上画的只是个近似。',
+  '万物之前的那个“一”。所有的数都是从它这里借的。',
+  '天地未开时的那团元气。名字很大，摸上去很软。',
+  '渤海之东有一道无底的大壑，天下的水都流进去，它却不满也不浅。',
+  '一切开始之前的那一瞬，钟还没有响。',
+  '一切开始的那一瞬，钟刚刚响。',
+  '盘古就睡在这样一枚卵里。把耳朵贴上去——里面有动静。',
+  '雏鸟在里面啄，母鸟在外面啄，同时用力，壳才会破。禅家叫它“啐啄同时”。',
+  '三魂之一，新生世界的第一缕光。它还不认得自己。',
+  '三魂之二，主机敏。这个宇宙学会了眨眼。',
+  '三魂之三，主梦与情。宇宙开始做梦，梦里有一块棋盘。',
+  '会自己生长的土。鲧没等天帝点头就拿去堵洪水，后来的事你知道。',
+  '连一根鸿毛都托不住的水。船过不去，鸟也飞不过，只能隔岸看看。',
+  '长在西极、太阳落下的地方。它的花会发光，把黄昏照得像清晨。',
+  '立在天地正中的树，正午没有影子，喊一声也没有回响。众神沿着它上上下下。',
+  '睁眼是白天，闭眼是黑夜，吹口气是冬天，呼口气是夏天。现在它待在一个方块里。',
+  '昆仑山上的玉树，结出的果子是一颗颗珠子。据说凤凰只吃这个。',
+  '丹炉里冒出的第一点生机。外丹到此炼完，从这里起往里炼。',
+  '黄帝在赤水边丢了它。聪明的、眼尖的、能说会道的都没找到，最后是“象罔”——一个无心的人——捡到的。',
+  '一刀圭的药，只够盖住刀尖。仙丹的剂量从来都不大。',
+  '山谷是空的，所以能回响。谷神不死。',
+  '天地之根，一扇看不见的门。万物都从这里出来，门却从来不关。',
+  '不用耳朵听，用心听；再不用心听，用气听。把心空出来，就是斋。',
+  '忘了手脚，忘了聪明，忘了自己在炼金。棋盘照样在合成。',
+  '像清晨的光一下子照透了所有东西。你忽然看懂了这盘棋。',
+  '看见了那个“独”——不和任何东西成对的东西。在一个靠成对合成的游戏里，这有点讽刺。',
+  '你把整个宇宙炼成了一粒小米。古诗里说“一粒粟中藏世界”，现在你信了。',
+];
 const MAX_BOT_RATE = 200;
-const REFORGE_TIER = 11, ASCEND_TIER = 20, FINAL_TIER = 30;
+const REFORGE_TIER = 11, ASCEND_TIER = 20, HATCH_TIER = 30, FINAL_TIER = 50;
+const CLEP_MOVES = 50000;
 const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 function pow2(t) { return t <= 13 ? String(Math.pow(2, t)) : '2' + String(t).split('').map(c => SUPS[+c]).join(''); }
-function tierName(t) { if (t <= 0) return ''; return t < TIER_NAMES.length ? TIER_NAMES[t] : '超越' + (t - 30); }
+function tierName(t) { if (t <= 0) return ''; return t < TIER_NAMES.length ? TIER_NAMES[t] : '芥子' + (t - FINAL_TIER); }
+function tierLore(t) { return t < TIER_LORE.length ? TIER_LORE[t] : '一粟之后，命名的人也词穷了。芥子纳须弥，还装得下。'; }
 
 /* ---------- 数字格式 ---------- */
-const CN_UNITS = ['', '万','亿','兆','京','垓','秭','穰','沟','涧','正','载','极'];
+const CN_UNITS = ['', '万','亿','兆','京','垓','秭','穰','沟','涧','正','载','极','恒河沙','阿僧祇','那由他','不可思议','无量大数'];
 const opts = { fmt: 'cn' };
 function sci(x) { let e = Math.floor(Math.log10(x)); let m = x / Math.pow(10, e); if (m >= 9.995) { m /= 10; e++; } return m.toFixed(2) + 'e' + e; }
 function fmt(x) {
@@ -344,6 +444,7 @@ function fmtTime(s) {
 }
 function pct(x) { return (Math.round(x * 1000) / 10) + '%'; }
 function xm(x) { return '×' + (x < 1000 ? (Math.round(x * 100) / 100) : fmt(x)); }
+function r1(x) { return Math.round(x * 10) / 10; }
 
 /* ---------- 金币升级（每次重铸重置） ---------- */
 const UPG = [
@@ -369,8 +470,8 @@ const UPG = [
   { id: 'unclog', g: '傀儡', name: '自动疏通', max: 1, cost: () => 2000, req: S => S.up.golem > 0,
     eff: (L) => L ? '卡死时自动熔掉最低级方块' : '未购买', next: '棋盘卡死时傀儡自动疏通' },
 
-  { id: 'expand', g: '棋盘', name: '扩建工坊', max: 8, cost: L => [5e3, 2e6, 1e9, 1e12, 1e16, 1e20, 1e25, 1e30][L],
-    eff: (L) => '棋盘 ' + BOARD_SIZES[L][0] + '×' + BOARD_SIZES[L][1], next: '棋盘再扩一行或一列；超过 6×6 需研究「空间折叠」' },
+  { id: 'expand', g: '棋盘', name: '扩建工坊', max: 10, cost: L => [5e3, 2e6, 1e9, 1e12, 1e16, 1e20, 1e25, 1e30, 1e42, 1e56][L],
+    eff: (L) => '棋盘 ' + BOARD_SIZES[L][0] + '×' + BOARD_SIZES[L][1], next: '棋盘再扩一行或一列；超过 6×6 需研究「空间折叠」，超过 8×8 需研究「芥子」' },
   { id: 'soil', g: '棋盘', name: '沃土', max: 15, cost: L => 300 * Math.pow(3.6, L),
     eff: (L) => '高一级新方块 ' + (3 * L) + '%', next: '每级 +3%' },
   { id: 'twin', g: '棋盘', name: '双生', max: 12, cost: L => 3000 * Math.pow(4.2, L),
@@ -390,6 +491,15 @@ const UPG = [
     eff: (L) => '沙漏 ' + L + '%', next: '点击沙漏获得 60 秒产出；25 步后消散' },
   { id: 'star', g: '炼成', name: '星引', max: 8, cost: L => 2e4 * Math.pow(5, L),
     eff: (L) => '陨星频率 +' + (12 * L) + '%', next: '陨星划过时点击它获得奖励' },
+
+  { id: 'taibian', g: '破卵', name: '胎变', max: 6, cost: L => [1e36, 1e44, 1e53, 1e63, 1e74, 1e86][L], req: S => S.stats.hatches > 0, reqText: '孵化后解锁',
+    eff: (L) => '新方块 +' + L + ' 级', next: '新方块再升一级；每一级都要先炼成过更高的方块：爽灵、弱水、烛阴、玄珠、玄牝、朝彻' },
+  { id: 'lingen', g: '破卵', name: '灵根', max: 10, cost: L => 1e33 * Math.pow(30, L), req: S => S.stats.hatches > 0, reqText: '孵化后解锁',
+    eff: (L) => '带芽新方块 ' + L + '%', next: '带芽（左上角的叶子）的方块会自己长大，最多长 3 级；芽只在「基底 +6」级以下生长，合成时随方块保留' },
+  { id: 'bingdi', g: '破卵', name: '并蒂', max: 10, cost: L => 1e35 * Math.pow(40, L), req: S => S.stats.hatches > 0, reqText: '孵化后解锁',
+    eff: (L) => '镀金合镀金 ' + (3 * L) + '% 连升两级', next: '两块镀金方块合成时，有机会直接跳一级，但金箔会用尽' },
+  { id: 'qianshou', g: '破卵', name: '千手', max: 6, cost: L => 1e34 * Math.pow(1e7, L), req: S => S.stats.hatches > 0, reqText: '孵化后解锁',
+    eff: (L) => '傀儡速度上限 ' + (MAX_BOT_RATE + 50 * L) + ' 步/秒', next: '每级 +50 步/秒' },
 ];
 const UPG_MAP = {}; UPG.forEach(u => UPG_MAP[u.id] = u);
 
@@ -403,7 +513,10 @@ const RES = [
   { id: 'transmute', name: '嬗变论', max: 15, time: L => 900 * Math.pow(1.6, L), cost: L => 1e6 * Math.pow(50, L), eff: L => '高两级新方块 ' + L + '%', next: '每级 +1%' },
   { id: 'astro', name: '星象学', max: 10, time: L => 900 * Math.pow(1.6, L), cost: L => 1e6 * Math.pow(40, L), eff: L => '陨星奖励 ' + xm(Math.pow(1.3, L)), next: '每级 ×1.3' },
   { id: 'slag', name: '炉渣学', max: 10, time: L => 1800 * Math.pow(1.65, L), cost: L => 1e7 * Math.pow(60, L), eff: L => '余烬 ' + xm(Math.pow(1.25, L)), next: '每级 ×1.25' },
-  { id: 'fold', name: '空间折叠', max: 4, time: L => [3, 8, 20, 48][L] * 3600, cost: L => [1e11, 1e15, 1e19, 1e23][L], eff: L => '扩建上限 ' + BOARD_SIZES[4 + L].join('×'), next: '解锁更大的棋盘' },
+  { id: 'fold', name: '空间折叠', max: 4, time: L => [3, 8, 20, 48][L] * 3600, cost: L => [1e11, 1e15, 1e19, 1e23][L], eff: L => '扩建上限 ' + BOARD_SIZES[4 + L].join('×'), next: '解锁更大的棋盘', show: S => (S.up.expand || 0) >= 3 || S.res.lv.fold },
+  { id: 'pu', name: '谱学', max: 10, time: L => 1200 * Math.pow(1.5, L), cost: L => 1e6 * Math.pow(40, L), eff: L => '每个已录棋形产出 ×' + (1.04 + 0.01 * L).toFixed(2), next: '每级 +0.01', show: S => formCount(S) > 0 || S.res.lv.pu },
+  { id: 'taixi', name: '胎息', max: 10, time: L => 1800 * Math.pow(1.6, L), cost: L => 1e34 * Math.pow(100, L), eff: L => '卵壳获得 ' + xm(Math.pow(1.2, L)), next: '每级 ×1.2', show: S => S.stats.hatches > 0 || S.res.lv.taixi },
+  { id: 'jiezi', name: '芥子', max: 2, time: L => [6, 16][L] * 3600, cost: L => [1e40, 1e52][L], eff: L => '扩建上限 ' + BOARD_SIZES[8 + L].join('×'), next: '芥子纳须弥：棋盘还能再大', show: S => (S.shu.sumeru || 0) > 0 || S.res.lv.jiezi },
 ];
 const RES_MAP = {}; RES.forEach(r => RES_MAP[r.id] = r);
 
@@ -439,6 +552,28 @@ const AEU = [
 ];
 const AEU_MAP = {}; AEU.forEach(u => AEU_MAP[u.id] = u);
 
+/* ---------- 壳纹（卵壳，孵化重置） ---------- */
+const SHU = [
+  { id: 'cry', name: '啼声', max: Infinity, cost: L => Math.ceil(2 * Math.pow(2.5, L)), eff: L => '产出 ' + xm(Math.pow(10, L)), next: '每级 ×10' },
+  { id: 'mark', name: '胎记', max: 3, cost: L => [1, 6, 30][L], eff: L => ['孵化时只保留便利类升级、起源与指数炼成', '另保留：双子傀儡、时之秘仪', '另保留：贤者共鸣', '另保留：永恒之火'][L], next: '孵化时保留更多以太矩阵升级' },
+  { id: 'yolk', name: '卵黄', max: 12, cost: L => Math.ceil(4 * Math.pow(3.2, L)), eff: L => '永久新方块 +' + L + ' 级', next: '每级永久 +1 级新方块' },
+  { id: 'warm', name: '余温', max: 5, cost: L => 2 * Math.pow(3, L), eff: L => L ? '飞升与孵化后获赠 ' + fmt(Math.pow(100, L)) + ' 贤者石' : '尚未点亮', next: '每级 ×100' },
+  { id: 'tide', name: '以太潮', max: 10, cost: L => Math.ceil(2 * Math.pow(3, L)), eff: L => '以太获得 ' + xm(Math.pow(2, L)), next: '每级 ×2' },
+  { id: 'peck', name: '啄', max: 10, cost: L => Math.ceil(8 * Math.pow(3.5, L)), eff: L => '卵壳获得 ' + xm(Math.pow(1.5, L)), next: '每级 ×1.5' },
+  { id: 'nest', name: '扶摇', max: 1, cost: () => 2, eff: L => L ? '已解锁自动飞升' : '未解锁', next: '可得以太达到设定倍数时自动飞升' },
+  { id: 'wuwei', name: '无为', max: 1, cost: () => 4, eff: L => L ? '贤者之道、以太矩阵可自动购买' : '未解锁', next: '在本页开关；总是先买最便宜的' },
+  { id: 'avatar', name: '分身', max: 3, cost: L => [6, 120, 2400][L], eff: L => '傀儡速度 ' + xm(Math.pow(2, L)), next: '每级 ×2（受速度上限约束，见工坊「千手」）' },
+  { id: 'gate', name: '天劫之门', max: 1, cost: () => 5, eff: L => L ? '四项天劫试炼已开启' : '未开启', next: '在「试炼」页开启四项更难的试炼' },
+  { id: 'shishi', name: '授时', max: 1, cost: () => 6, eff: L => L ? '可以手动拨历' : '未解锁', next: '每 10 分钟可把历法拨到下一个节气' },
+  { id: 'incub', name: '温养', max: 2, cost: L => [3, 25][L], eff: L => '离线效率 +' + (25 * L) + '%，上限 +' + (12 * L) + ' 小时', next: '每级 +25%、+12 小时' },
+  { id: 'treasure', name: '珍藏', max: 2, cost: L => [10, 80][L], eff: L => '遗物等级上限 ' + (5 + L), next: '每级 +1' },
+  { id: 'niche', name: '龛中龛', max: 2, cost: L => [15, 150][L], eff: L => '遗物槽 +' + L, next: '每级 +1' },
+  { id: 'sumeru', name: '须弥', max: 1, cost: () => 12, eff: L => L ? '研究「芥子」已出现' : '未解锁', next: '解锁研究「芥子」，棋盘最大可到 9×9' },
+];
+const SHU_MAP = {}; SHU.forEach(u => SHU_MAP[u.id] = u);
+const AE_KEEP_ALWAYS = ['keep', 'autoRef', 'trial', 'starTrap', 'lab3', 'origin', 'expo'];
+const AE_KEEP_MARK = [[], ['twinGolem', 'chrono'], ['psBoost'], ['eternal']];
+
 /* ---------- 遗物 ---------- */
 const RARITY = ['寻常', '稀有', '传说'];
 const RELICS = [
@@ -458,6 +593,12 @@ const RELICS = [
   { id: 'seed', r: 2, name: '世界树种', d: L => '万能种 +' + (0.5 * L).toFixed(1) + '%' + (L >= 3 ? '，合成 +2 级，可合成范围 +2' : '（3 级起合成 +2 级）') },
   { id: 'crown', r: 2, name: '衰王冠冕', d: L => '最高级方块产出 ×' + (1 + L) },
   { id: 'tinct', r: 2, name: '赤色酊剂', d: L => '贤者石获得 +' + (25 * L) + '%' },
+  { id: 'rods', r: 0, name: '算筹', d: L => '连击容错 +' + L + ' 步，断连时限 +' + (2 * L) + ' 秒' },
+  { id: 'compass', r: 0, name: '罗盘', d: L => '节气效果 +' + (15 * L) + '%', req: S => !!S.cal.on },
+  { id: 'pestle', r: 1, name: '药杵', d: L => '合成余韵 ×' + (1 + L) },
+  { id: 'yarrow', r: 1, name: '蓍草', d: L => '芽多长 ' + L + ' 级', req: S => S.stats.hatches > 0 },
+  { id: 'butian', r: 2, name: '补天石', d: L => '卵壳获得 +' + (20 * L) + '%', req: S => S.stats.hatches > 0 },
+  { id: 'gourd', r: 2, name: '壶中天', d: L => '每个空格产出 +' + L + '%' },
 ];
 const RELIC_MAP = {}; RELICS.forEach(r => RELIC_MAP[r.id] = r);
 const RELIC_MAX = 5;
@@ -472,15 +613,118 @@ const CHAL = [
   { id: 'mindless', name: '无心', rule: '傀儡只会乱走。', goals: [20, 24, 28], reward: '连击上限 +20' },
   { id: 'famine', name: '饥荒', rule: '低于「基底 +4」级的方块不产出金币。', goals: [20, 24, 28], reward: '永久嬗变基底 +1' },
   { id: 'allin', name: '孤注', rule: '不能熔炼或疏通，卡死即失败。', goals: [17, 20, 23], reward: '熔炼金币 ×3，余烬 ×2' },
+  { id: 'breed', name: '繁衍', rule: '每一步都多生成一块方块。', goals: [27, 30, 33], reward: '高两级新方块 +3%', gate: 1 },
+  { id: 'clep', name: '刻漏', rule: '本轮只有 ' + CLEP_MOVES + ' 步，漏尽即失败。', goals: [26, 30, 34], reward: '傀儡速度上限 +40', gate: 1 },
+  { id: 'taotie', name: '饕餮', rule: '每 20 秒，饕餮吞掉棋盘上第二高的方块。', goals: [26, 29, 32], reward: '卵壳获得 ×1.3', gate: 1 },
+  { id: 'soulless', name: '离魂', rule: '共鸣链、连击与合成余韵全部失效。', goals: [26, 29, 32], reward: '永久嬗变基底 +1', gate: 1 },
 ];
 const CHAL_MAP = {}; CHAL.forEach(c => CHAL_MAP[c.id] = c);
+function chalVisible(S) { return CHAL.filter(c => !c.gate || (S.shu.gate || 0) > 0 || (S.chal.done[c.id] || 0) > 0); }
+
+/* ---------- 二十四节气（首次飞升后运转，k 为罗盘加成） ---------- */
+const TERM_LEN = 300;
+const TERMS = [
+  { name: '立春', d: k => '新方块高一级的概率 +' + r1(15 * k) + '%', f: (D, k) => { D.p1 = Math.min(0.9, D.p1 + 0.15 * k); } },
+  { name: '雨水', d: k => '万能种出现率 +' + r1(2 * k) + '%', f: (D, k) => { D.pWild += 0.02 * k; } },
+  { name: '惊蛰', d: k => '陨星频率 ×' + r1(1 + 2 * k), f: (D, k) => { D.meteorRate *= 1 + 2 * k; } },
+  { name: '春分', d: k => '共鸣链每节额外 +' + r1(5 * k) + '%', f: (D, k) => { D.chainPer += 0.05 * k; } },
+  { name: '清明', d: k => '余烬 ×' + r1(1 + 2 * k) + '（烧给先人的，也烧给遗物）', f: (D, k) => { D.emberMult *= 1 + 2 * k; } },
+  { name: '谷雨', d: k => '额外生成一块的概率 +' + r1(25 * k) + '%', f: (D, k) => { D.pTwin = Math.min(0.95, D.pTwin + 0.25 * k); } },
+  { name: '立夏', d: k => '傀儡速度 ×' + r1(1 + 0.5 * k), f: (D, k) => { D.botRate *= 1 + 0.5 * k; } },
+  { name: '小满', d: k => '产出 ×' + r1(1 + k) + '（小满即可，不求大满）', f: (D, k) => { D.parts.push(['小满', 1 + k]); } },
+  { name: '芒种', d: k => '每次合成额外得到新方块 ' + r1(2 * k) + ' 秒的产出', f: (D, k) => { D.echoSec += 2 * k; } },
+  { name: '夏至', d: k => '白昼最长：最高级方块产出 ×' + r1(1 + 4 * k), f: (D, k) => { D.crown += 4 * k; } },
+  { name: '小暑', d: k => '连击上限 +' + Math.round(50 * k) + '，每层连击 +' + r1(0.5 * k) + '%', f: (D, k) => { D.comboCap += Math.round(50 * k); D.comboPer += 0.005 * k; } },
+  { name: '大暑', d: k => '产出 ×' + r1(1 + 3 * k) + '，但傀儡热得只剩六成速度', f: (D, k) => { D.parts.push(['大暑', 1 + 3 * k]); D.botRate *= 0.6; } },
+  { name: '立秋', d: k => '研究速度 ×' + r1(1 + k), f: (D, k) => { D.resSpeed *= 1 + k; } },
+  { name: '处暑', d: k => '连锁反应概率 +' + r1(25 * k) + '%', f: (D, k) => { D.cascade += 0.25 * k; } },
+  { name: '白露', d: k => '镀金新方块 +' + r1(8 * k) + '%', f: (D, k) => { D.pGild += 0.08 * k; } },
+  { name: '秋分', d: k => '昼夜均分：每个空格产出 +' + r1(3 * k) + '%', f: (D, k) => { D.emptyPer += 0.03 * k; } },
+  { name: '寒露', d: k => '熔炼金币 ×' + r1(1 + 4 * k), f: (D, k) => { D.smeltSec *= 1 + 4 * k; } },
+  { name: '霜降', d: k => '低于「基底 +3」级的方块冻住不产出，其余 ×' + r1(1 + 5 * k), f: (D, k) => { D.frostCut = D.b + 3; D.parts.push(['霜降', 1 + 5 * k]); } },
+  { name: '立冬', d: k => '冬藏：每秒得到持有金币 ' + (Math.round(10 * k) / 100) + '% 的利息', f: (D, k) => { D.interest = 0.001 * k; } },
+  { name: '小雪', d: k => '沙漏出现率 +' + r1(4 * k) + '%，新沙漏不会消散', f: (D, k) => { D.pSand += 0.04 * k; D.sandLife = Infinity; } },
+  { name: '大雪', d: k => '疏通返还全额金币，而且不清零连击', f: (D, k) => { D.jamFull = 1; } },
+  { name: '冬至', d: k => '一阳来复：新方块 +1 级', f: (D, k) => { D.b += 1; } },
+  { name: '小寒', d: k => '陨星奖励 ×' + r1(1 + 3 * k), f: (D, k) => { D.meteorMult *= 1 + 3 * k; } },
+  { name: '大寒', d: k => '炉子冷了：产出 ×0.6，但熔炼金币 ×' + r1(1 + 7 * k) + '、余烬 ×' + r1(1 + 3 * k), f: (D, k) => { D.parts.push(['大寒', 0.6]); D.smeltSec *= 1 + 7 * k; D.emberMult *= 1 + 3 * k; } },
+];
+function termIdx(S) { return S.cal && S.cal.on ? Math.floor(S.cal.t / TERM_LEN) % 24 : -1; }
+function termLeft(S) { return TERM_LEN - (S.cal.t % TERM_LEN); }
+function calSkip(S) {
+  if (!S.shu.shishi || !S.cal.on || S.cal.cd > 0) return false;
+  S.cal.t = (Math.floor(S.cal.t / TERM_LEN) + 1) * TERM_LEN; S.cal.cd = 600;
+  return true;
+}
+
+/* ---------- 棋谱：可发现的棋形 ---------- */
+function gRow(g, r) { const a = []; for (let c = 0; c < g.C; c++) a.push(g.T[r * g.C + c]); return a; }
+function gCol(g, c) { const a = []; for (let r = 0; r < g.R; r++) a.push(g.T[r * g.C + c]); return a; }
+function isStep(a, lo) { if (a.some(x => x <= 0) || Math.min.apply(null, a) < lo) return false; const d = a[1] - a[0]; if (d !== 1 && d !== -1) return false; for (let i = 2; i < a.length; i++) if (a[i] - a[i - 1] !== d) return false; return true; }
+const FORMS = [
+  { id: 'dengjie', name: '登阶', hint: '一整行台阶，每一级只比上一级高一步。', desc: '一整行方块逐级递增或递减。',
+    test: g => { for (let r = 0; r < g.R; r++) if (isStep(gRow(g, r), 3)) return true; return false; } },
+  { id: 'meihua', name: '梅花', hint: '梅开五瓣：一瓣居中，四瓣环绕，四瓣都比中间小一号。', desc: '一个方块被四个比它低一级的方块围住。',
+    test: g => { const { R, C, T } = g; for (let r = 1; r < R - 1; r++) for (let c = 1; c < C - 1; c++) { const i = r * C + c, v = T[i]; if (v >= 6 && T[i - 1] === v - 1 && T[i + 1] === v - 1 && T[i - C] === v - 1 && T[i + C] === v - 1) return true; } return false; } },
+  { id: 'sixiang', name: '四象', hint: '田字格里，写了四个一模一样的字。', desc: '2×2 的四格是同一级方块（翡翠及以上）。',
+    test: g => { const { R, C, T } = g; for (let r = 0; r < R - 1; r++) for (let c = 0; c < C - 1; c++) { const i = r * C + c, v = T[i]; if (v >= 9 && T[i + 1] === v && T[i + C] === v && T[i + C + 1] === v) return true; } return false; } },
+  { id: 'hengjiang', name: '横江', hint: '一整行列队，齐刷刷一个样。', desc: '一整行都是同一级方块（汞及以上）。',
+    test: g => { for (let r = 0; r < g.R; r++) { const a = gRow(g, r); if (a[0] >= 5 && a.every(x => x === a[0])) return true; } return false; } },
+  { id: 'huiwen', name: '回文', hint: '有一行，正着读与倒着读一模一样，却又不是同一个字。', desc: '五格以上的一整行左右对称，且不全相同。',
+    test: g => { if (g.C < 5) return false; for (let r = 0; r < g.R; r++) { const a = gRow(g, r); if (a.some(x => x <= 0) || a.every(x => x === a[0])) continue; let ok = true; for (let i = 0; i < a.length >> 1; i++) if (a[i] !== a[a.length - 1 - i]) { ok = false; break; } if (ok) return true; } return false; } },
+  { id: 'siwei', name: '四维', hint: '棋盘四角各守一方，守的却是同一样东西。', desc: '四个角是同一级方块（金及以上）。',
+    test: g => { const { R, C, T } = g, a = T[0]; return a >= 7 && T[C - 1] === a && T[(R - 1) * C] === a && T[R * C - 1] === a; } },
+  { id: 'biyi', name: '比翼', hint: '相邻两行形影不离，分毫不差。', desc: '相邻两整行完全相同。',
+    test: g => { for (let r = 0; r < g.R - 1; r++) { const a = gRow(g, r), b = gRow(g, r + 1); if (a.every((x, i) => x > 0 && x === b[i])) return true; } return false; } },
+  { id: 'jinghua', name: '镜花', hint: '把棋盘从中间对折，左右刚好重合。', desc: '整个棋盘左右对称（至少八块方块）。',
+    test: g => { if (g.normal < 8) return false; const { R, C, T } = g; for (let r = 0; r < R; r++) for (let c = 0; c < C >> 1; c++) if (T[r * C + c] !== T[r * C + C - 1 - c]) return false; return true; } },
+  { id: 'xiaozhou', name: '小周天', hint: '气沿着金线，走过了半个棋盘。', desc: '共鸣链长度达到棋盘格数的一半（至少八节）。',
+    test: (g, S) => S._bs.chain >= Math.max(8, Math.ceil(g.n / 2)) },
+  { id: 'gufeng', name: '孤峰', hint: '一峰独秀，群山都矮了一大截。', desc: '最高方块比其余方块都高出八级以上（棋盘上至少十块）。',
+    test: g => { if (g.mx < 12 || g.normal < 10) return false; let top = 0; for (let i = 0; i < g.n; i++) { const v = g.T[i]; if (v === g.mx) top++; else if (v > g.mx - 8) return false; } return top === 1; } },
+  { id: 'shuangfeng', name: '双峰', hint: '两座同样高的山，隔着山谷遥遥相望。', desc: '两块最高级方块（日精及以上）互不相邻。',
+    test: g => { if (g.mx < 16) return false; const p = []; for (let i = 0; i < g.n; i++) if (g.T[i] === g.mx) p.push(i); for (let a = 0; a < p.length; a++) for (let b = a + 1; b < p.length; b++) { const ra = (p[a] / g.C) | 0, rb = (p[b] / g.C) | 0, ca = p[a] % g.C, cb = p[b] % g.C; if (Math.abs(ra - rb) + Math.abs(ca - cb) > 1) return true; } return false; } },
+  { id: 'kongshan', name: '空山', hint: '空山不见人。', desc: '棋盘上只剩一块方块。',
+    test: (g, S) => g.filled === 1 && g.normal === 1 && S.stats.moves >= 20 },
+  { id: 'sansheng', name: '三生', hint: '一生二，二生三，三生……', desc: '棋盘上同时有三颗万能种。',
+    test: g => g.wild >= 3 },
+  { id: 'futu', name: '浮屠', hint: '救人一命，胜造七级——这回要竖着造。', desc: '七格以上的一整列逐级递增或递减。',
+    test: g => { if (g.R < 7) return false; for (let c = 0; c < g.C; c++) if (isStep(gCol(g, c), 3)) return true; return false; } },
+  { id: 'mantang', name: '满堂', hint: '金玉满堂，一块不落。', desc: '棋盘塞满，而且每一块都镀了金。',
+    test: g => g.n >= 16 && g.filled === g.n && g.normal === g.n && g.G.every(x => x === 1) },
+  { id: 'dazhou', name: '大周天', hint: '气走遍全身，一处不漏。', desc: '一条共鸣链经过棋盘上的每一格。',
+    test: (g, S) => g.n >= 16 && S._bs.chain >= g.n },
+];
+const FORM_MAP = {}; FORMS.forEach(f => FORM_MAP[f.id] = f);
+function formCount(S) { let n = 0; for (const k in S.form) if (S.form[k]) n++; return n; }
+function formGrid(S) {
+  const { r: R, c: C, cells } = S.board, n = cells.length;
+  const T = new Int16Array(n), Gd = new Uint8Array(n);
+  let normal = 0, wild = 0, filled = 0, mx = 0;
+  for (let i = 0; i < n; i++) {
+    const t = cells[i]; if (!t) continue; filled++;
+    if (t.k === 'n') { T[i] = t.t; normal++; if (t.g) Gd[i] = 1; if (t.t > mx) mx = t.t; }
+    else { T[i] = t.k === 'r' ? -1 : t.k === 'w' ? -2 : -3; if (t.k === 'w') wild++; }
+  }
+  return { R, C, n, T, G: Gd, normal, wild, filled, mx };
+}
+function checkForms(S) {
+  let g = null, any = 0;
+  for (const f of FORMS) {
+    if (S.form[f.id]) continue;
+    if (!g) g = formGrid(S);
+    if (f.test(g, S)) { S.form[f.id] = 1; any++; emit(S, 'form', { id: f.id }); }
+  }
+  if (any) refresh(S);
+}
 
 /* ---------- 成就 ---------- */
 const ACH = [];
 (function buildAch() {
-  [[7, '点石成金'], [9, '翠色初成'], [11, '红玉之约'], [13, '黑曜深处'], [15, '月华如水'], [17, '星云孕育'], [20, '贤者之石'], [23, '永劫回响'], [26, '鸿蒙初判'], [30, '宇宙之卵']]
+  [[7, '点石成金'], [9, '翠色初成'], [11, '红玉之约'], [13, '黑曜深处'], [15, '月华如水'], [17, '星云孕育'], [20, '贤者之石'], [23, '永劫回响'], [26, '鸿蒙初判'], [30, '宇宙之卵'],
+   [31, '啐啄同时'], [34, '三魂俱全'], [37, '若木流光'], [40, '琅玕满枝'], [42, '象罔得珠'], [45, '玄牝之门'], [49, '朝彻见独'], [50, '一粟藏界']]
     .forEach(([t, n]) => ACH.push({ id: 'tier' + t, name: n, desc: '合成 ' + tierName(t) + '（' + pow2(t) + '）', ok: S => S.best >= t }));
-  [[1e5, '小有积蓄'], [1e8, '富甲一方'], [1e12, '金山银海'], [1e16, '富可敌国'], [1e22, '金銮殿主'], [1e30, '金河倒悬'], [1e40, '星海金潮'], [1e52, '万古金身']]
+  [[1e5, '小有积蓄'], [1e8, '富甲一方'], [1e12, '金山银海'], [1e16, '富可敌国'], [1e22, '金銮殿主'], [1e30, '金河倒悬'], [1e40, '星海金潮'], [1e52, '万古金身'], [1e60, '那由他'], [1e72, '不可说']]
     .forEach(([g, n]) => ACH.push({ id: 'gold' + Math.round(Math.log10(g)), name: n, desc: '累计获得 ' + fmt(g) + ' 金币', ok: S => S.totalGold >= g }));
   [[500, '初窥门径'], [5000, '熟能生巧'], [5e4, '行云流水'], [5e5, '千锤百炼'], [5e6, '永动之手']]
     .forEach(([m, n]) => ACH.push({ id: 'moves' + m, name: n, desc: '累计滑动 ' + fmt(m) + ' 次', ok: S => S.stats.moves >= m }));
@@ -492,15 +736,15 @@ const ACH = [];
     .forEach(([c, n]) => ACH.push({ id: 'ref' + c, name: n, desc: '熔炉重铸 ' + c + ' 次', ok: S => S.stats.reforges >= c }));
   [[1, '羽化'], [3, '三登天阶'], [10, '十方飞升']]
     .forEach(([c, n]) => ACH.push({ id: 'asc' + c, name: n, desc: '飞升 ' + c + ' 次', ok: S => S.stats.ascends >= c }));
-  [[2, '添砖加瓦'], [4, '六六大顺'], [6, '七七之境'], [8, '八方棋局']]
+  [[2, '添砖加瓦'], [4, '六六大顺'], [6, '七七之境'], [8, '八方棋局'], [10, '九九归一']]
     .forEach(([e, n]) => ACH.push({ id: 'board' + e, name: n, desc: '棋盘扩建到 ' + BOARD_SIZES[e].join('×'), ok: S => S.stats.maxExpand >= e }));
-  [[1, '寻宝人'], [6, '收藏家'], [12, '博物馆'], [16, '万宝归宗']]
+  [[1, '寻宝人'], [6, '收藏家'], [12, '博物馆'], [16, '万宝归宗'], [22, '包罗万象']]
     .forEach(([c, n]) => ACH.push({ id: 'relic' + c, name: n, desc: '收集 ' + c + ' 种遗物', ok: S => Object.keys(S.relic.own).length >= c }));
   [[1, '摘星'], [15, '追星者'], [60, '星辰收割']]
     .forEach(([c, n]) => ACH.push({ id: 'met' + c, name: n, desc: '收集 ' + c + ' 颗陨星', ok: S => S.stats.meteors >= c }));
   [[1, '初次熔炼'], [100, '熔炉常燃'], [1000, '焚尽万物']]
     .forEach(([c, n]) => ACH.push({ id: 'smelt' + c, name: n, desc: '熔炼 ' + c + ' 个方块', ok: S => S.stats.smelts >= c }));
-  [[1, '入试炼'], [8, '试炼行者'], [24, '试炼大师']]
+  [[1, '入试炼'], [8, '试炼行者'], [24, '试炼大师'], [36, '天劫不侵']]
     .forEach(([c, n]) => ACH.push({ id: 'chal' + c, name: n, desc: '完成 ' + c + ' 次试炼', ok: S => chalTotal(S) >= c }));
   [[1, '格物'], [30, '博学'], [120, '通玄']]
     .forEach(([c, n]) => ACH.push({ id: 'res' + c, name: n, desc: '完成 ' + c + ' 级研究', ok: S => resTotal(S) >= c }));
@@ -508,6 +752,16 @@ const ACH = [];
   ACH.push({ id: 'jam', name: '柳暗花明', desc: '疏通一次卡死的棋盘', ok: S => S.stats.jams >= 1 });
   ACH.push({ id: 'gildtop', name: '金玉其外', desc: '让最高级方块镀上金', ok: S => S.stats.gildTop >= 1 });
   ACH.push({ id: 'wild1', name: '万能钥匙', desc: '用万能种完成一次合成', ok: S => S.stats.wilds >= 1 });
+  [[1, '破壳而出'], [5, '五卵同巢'], [20, '万卵归巢']]
+    .forEach(([c, n]) => ACH.push({ id: 'hatch' + c, name: n, desc: '孵化 ' + c + ' 枚宇宙卵', ok: S => S.stats.hatches >= c }));
+  [[1, '打谱'], [6, '识谱'], [12, '国手'], [16, '谱外无棋']]
+    .forEach(([c, n]) => ACH.push({ id: 'form' + c, name: n, desc: '棋谱录入 ' + c + ' 种棋形', ok: S => formCount(S) >= c }));
+  [[100, '揠苗助长'], [5000, '春风化雨']]
+    .forEach(([c, n]) => ACH.push({ id: 'sprout' + c, name: n, desc: '芽累计生长 ' + fmt(c) + ' 次', ok: S => S.stats.sprouts >= c }));
+  ACH.push({ id: 'year', name: '岁功', desc: '经历全部二十四个节气', ok: S => (S.cal.seen & 0xFFFFFF) === 0xFFFFFF });
+  ACH.push({ id: 'dongzhi', name: '一阳来复', desc: '在冬至刷新本次飞升的最高方块', ok: S => S.stats.dongzhiBest >= 1 });
+  ACH.push({ id: 'bingdi', name: '并蒂莲', desc: '让两块镀金方块连升两级', ok: S => S.stats.bingdi >= 1 });
+  ACH.push({ id: 'taotie', name: '虎口夺食', desc: '在饕餮试炼中被吞掉 30 块方块后仍然完成', ok: S => S.stats.taotieWin >= 1 });
 })();
 function chalTotal(S) { let n = 0; for (const k in S.chal.done) n += S.chal.done[k]; return n; }
 function resTotal(S) { let n = 0; for (const k in S.res.lv) n += S.res.lv[k]; return n; }
@@ -515,8 +769,12 @@ function resTotal(S) { let n = 0; for (const k in S.res.lv) n += S.res.lv[k]; re
 /* ---------- 状态 ---------- */
 function newState() {
   const S = {
-    v: 1,
+    v: 2,
     gold: 0, runGold: 0, totalGold: 0,
+    sh: 0, shTotal: 0, shu: {}, bestHatch: 0, aeHatch: 0,
+    autoAsc: { on: false, x: 2 }, wuwei: { psu: true, aeu: true },
+    cal: { on: 0, t: 0, seen: 0, cd: 0, last: -1 },
+    form: {}, finale2: 0,
     up: {}, ps: 0, psAsc: 0, psTotal: 0, psu: {},
     ae: 0, aeTotal: 0, aeu: {},
     res: { lv: {}, q: [] },
@@ -524,14 +782,14 @@ function newState() {
     ach: {},
     chal: { cur: null, done: {}, t: 0 },
     board: { r: 4, c: 4, cells: [] }, nid: 1,
-    run: { best: 0, moves: 0, merges: 0, time: 0 },
+    run: { best: 0, moves: 0, merges: 0, time: 0, eaten: 0 },
     best: 0, bestAsc: 0,
     combo: 0, dry: 0, comboT: 0,
     bot: { on: true, acc: 0 },
     auto: {}, autoRef: { on: false, x: 2 },
     ev: { frenzy: 0, rush: 0 },
     met: { next: 200, cur: null },
-    stats: { moves: 0, manual: 0, merges: 0, smelts: 0, meteors: 0, reforges: 0, ascends: 0, play: 0, maxCombo: 0, maxChain: 0, maxExpand: 0, sands: 0, jams: 0, gildTop: 0, wilds: 0, start: Date.now() },
+    stats: { moves: 0, manual: 0, merges: 0, smelts: 0, meteors: 0, reforges: 0, ascends: 0, play: 0, maxCombo: 0, maxChain: 0, maxExpand: 0, sands: 0, jams: 0, gildTop: 0, wilds: 0, hatches: 0, sprouts: 0, bingdi: 0, taotie: 0, taotieWin: 0, dongzhiBest: 0, start: Date.now() },
     finale: 0,
     seen: {}, // 已解锁的界面
     jam: false,
@@ -556,28 +814,32 @@ function cd(S, id) { return S.chal.done[id] || 0; }
 function achCount(S) { let n = 0; for (const k in S.ach) if (S.ach[k]) n++; return n; }
 
 function derive(S) {
-  const D = {}, u = S.up, p = S.psu, a = S.aeu, r = S.res.lv, ch = S.chal.cur;
+  const D = {}, u = S.up, p = S.psu, a = S.aeu, r = S.res.lv, h = S.shu, ch = S.chal.cur;
   D.M = ch === 'lean' ? 2.2 : 3 + 0.04 * (a.expo || 0) + 0.03 * cd(S, 'lean');
-  D.b = 1 + (u.shift || 0) + (a.origin || 0) + cd(S, 'famine');
+  D.b = 1 + (u.shift || 0) + (a.origin || 0) + cd(S, 'famine') + (h.yolk || 0) + (u.taibian || 0) + cd(S, 'soulless');
   D.p1 = Math.min(0.8, 0.03 * (u.soil || 0) + 0.02 * relicLv(S, 'anvil') + 0.04 * cd(S, 'boulder'));
-  D.p2 = Math.min(0.3, 0.01 * (r.transmute || 0));
+  D.p2 = Math.min(0.4, 0.01 * (r.transmute || 0) + 0.03 * cd(S, 'breed'));
   D.pTwin = Math.min(0.9, 0.04 * (u.twin || 0) + 0.03 * relicLv(S, 'mirror'));
   D.pGild = 0.01 * (u.gild || 0);
   D.pWild = 0.006 * (u.wild || 0) + 0.005 * relicLv(S, 'seed');
   D.pSand = 0.01 * (u.sand || 0);
+  D.pSprout = 0.01 * (u.lingen || 0);
+  D.sproutMax = 3 + relicLv(S, 'yarrow');
+  D.pBingdi = 0.03 * (u.bingdi || 0);
   D.gildMult = 3 + relicLv(S, 'lens');
   D.wildStep = relicLv(S, 'seed') >= 3 ? 2 : 1;
-  D.wildCap = D.b + 4 + (D.wildStep - 1) * 2;
-  wildCap = D.wildCap;
   D.cascade = 0.05 * (u.cascade || 0);
   D.hasBot = (u.golem || 0) > 0;
-  D.botRate = 0.5 * Math.pow(1.17, u.clock || 0) * Math.pow(1.06, r.golemEng || 0) * (1 + 0.1 * relicLv(S, 'cog')) * Math.pow(1.5, a.twinGolem || 0) * Math.pow(1.15, cd(S, 'decay'));
+  D.botRate = 0.5 * Math.pow(1.17, u.clock || 0) * Math.pow(1.06, r.golemEng || 0) * (1 + 0.1 * relicLv(S, 'cog')) * Math.pow(1.5, a.twinGolem || 0) * Math.pow(1.15, cd(S, 'decay')) * Math.pow(2, h.avatar || 0);
+  D.botCap = MAX_BOT_RATE + 50 * (u.qianshou || 0) + 40 * cd(S, 'clep');
   D.ai = ch === 'mindless' ? 0 : (u.mind || 0);
   D.unclog = (u.unclog || 0) > 0 && ch !== 'allin';
   D.chainPer = 0.04 * (u.resonance || 0) + 0.02 * (r.resono || 0) + 0.03 * relicLv(S, 'ouro') + 0.05 * cd(S, 'oneway');
   D.comboPer = 0.005 * (u.combo || 0) + 0.003 * relicLv(S, 'prism');
   D.comboCap = 10 + 10 * (u.comboCap || 0) + 5 * relicLv(S, 'astrolabe') + 20 * cd(S, 'mindless');
-  D.echoSec = 0.25 * (u.echo || 0);
+  D.dryTol = 3 + relicLv(S, 'rods');
+  D.comboWin = 6 + 2 * relicLv(S, 'rods');
+  D.echoSec = 0.25 * (u.echo || 0) * (1 + relicLv(S, 'pestle'));
   D.touchSec = (0.5 + 0.25 * (u.touch || 0)) * (1 + relicLv(S, 'glove'));
   D.smeltSec = 20 * Math.pow(1.6, u.smelt || 0) * (1 + 0.5 * relicLv(S, 'cruc')) * Math.pow(3, cd(S, 'allin'));
   D.emberMult = Math.pow(1.25, r.slag || 0) * (1 + 0.2 * relicLv(S, 'cruc')) * Math.pow(2, cd(S, 'allin'));
@@ -585,27 +847,42 @@ function derive(S) {
   D.sandLife = relicLv(S, 'lamp') > 0 ? Infinity : 25;
   D.meteorRate = (1 + 0.12 * (u.star || 0)) * (1 + 0.15 * relicLv(S, 'lode'));
   D.meteorMult = Math.pow(1.3, r.astro || 0);
+  D.emptyPer = 0.01 * relicLv(S, 'gourd');
+  D.frostCut = 0; D.interest = 0; D.jamFull = 0;
   D.wardExp = 0.5 + 0.02 * (p.ward || 0);
   D.achN = achCount(S);
+  D.formN = formCount(S);
   D.parts = [
     ['炉火纯青', Math.pow(1.25, u.furnace || 0)],
     ['冶金学', Math.pow(1.3, r.metal || 0)],
     ['贤者之心', Math.pow(2, p.core || 0)],
     ['贤者石加护', Math.pow(1 + S.ps, D.wardExp)],
     ['永恒之火', Math.pow(3, a.eternal || 0)],
+    ['啼声', Math.pow(10, h.cry || 0)],
     ['方寸试炼', Math.pow(4, cd(S, 'cramped'))],
     ['成就', Math.pow(1.03, D.achN)],
+    ['棋谱', Math.pow(1.04 + 0.01 * (r.pu || 0), D.formN)],
   ];
-  let m = 1; for (const [, v] of D.parts) m *= v;
-  D.mult = m;
   D.crown = relicLv(S, 'crown');
-  D.offCap = 7200 + 7200 * (r.geo || 0);
-  D.offEff = 0.25 + 0.25 * (p.offline || 0) + 0.15 * relicLv(S, 'hglass');
+  D.offCap = 7200 + 7200 * (r.geo || 0) + 43200 * (h.incub || 0);
+  D.offEff = 0.25 + 0.25 * (p.offline || 0) + 0.15 * relicLv(S, 'hglass') + 0.25 * (h.incub || 0);
   D.psMult = Math.pow(1.5, p.catalyst || 0) * Math.pow(2, a.psBoost || 0) * (1 + 0.25 * relicLv(S, 'tinct'));
+  D.aeMult = Math.pow(2, h.tide || 0);
+  D.shMult = Math.pow(1.5, h.peck || 0) * Math.pow(1.2, r.taixi || 0) * (1 + 0.2 * relicLv(S, 'butian')) * Math.pow(1.3, cd(S, 'taotie'));
   D.resSpeed = Math.pow(1.15, p.tome || 0) * Math.pow(1.25, a.chrono || 0) * (1 + 0.1 * relicLv(S, 'quill'));
   D.resSlots = 1 + (p.lab || 0) + (a.lab3 || 0);
-  D.relicSlots = 2 + (p.shrine || 0);
-  D.maxExpand = ch === 'cramped' ? 0 : 4 + (r.fold || 0);
+  D.relicSlots = 2 + (p.shrine || 0) + (h.niche || 0);
+  D.relicMax = RELIC_MAX + (h.treasure || 0);
+  D.maxExpand = ch === 'cramped' ? 0 : 4 + (r.fold || 0) + (r.jiezi || 0);
+  // 节气当值
+  D.term = termIdx(S);
+  D.termK = 1 + 0.15 * relicLv(S, 'compass');
+  if (D.term >= 0) TERMS[D.term].f(D, D.termK);
+  if (ch === 'soulless') { D.chainPer = 0; D.comboPer = 0; D.echoSec = 0; }
+  D.wildCap = D.b + 4 + (D.wildStep - 1) * 2;
+  wildCap = D.wildCap;
+  let m = 1; for (const [, v] of D.parts) m *= v;
+  D.mult = m;
   return D;
 }
 function refresh(S) { S._D = derive(S); recalcBoard(S); }
@@ -624,6 +901,7 @@ function tileProd(S, tile) {
   if (!tile || tile.k !== 'n') return 0;
   const D = S._D;
   if (S.chal.cur === 'famine' && tile.t < D.b + 4) return 0;
+  if (D.frostCut && tile.t < D.frostCut) return 0;
   return Math.pow(D.M, tile.t - 1) * (tile.g ? D.gildMult : 1);
 }
 let wildCap = 5;
@@ -668,7 +946,8 @@ function spawnTile(S, kind) {
   if (x < D.p2) t += 2; else if (x < D.p2 + D.p1) t += 1;
   let k = kind || 'n';
   if (!kind) { const y = rand(); if (y < D.pWild) k = 'w'; else if (y < D.pWild + D.pSand) k = 'h'; }
-  const tile = { id: S.nid++, t: k === 'n' ? t : 0, k, g: (k === 'n' && rand() < D.pGild) ? 1 : 0, life: k === 'h' ? D.sandLife : 0, nw: 1 };
+  const tile = { id: S.nid++, t: k === 'n' ? t : 0, k, g: (k === 'n' && rand() < D.pGild) ? 1 : 0, life: k === 'h' ? D.sandLife : 0, nw: 1, s: 0, sl: 0 };
+  if (k === 'n' && D.pSprout > 0 && rand() < D.pSprout) { tile.sl = D.sproutMax; tile.s = sproutIv(S, t); }
   if (k === 'r') tile.t = 0;
   cells[idx] = tile;
   return idx;
@@ -709,7 +988,9 @@ function recalcBoard(S) {
 }
 function chainMult(S) { const D = S._D; return 1 + D.chainPer * Math.max(0, S._bs.chain - 1); }
 function comboMult(S) { const D = S._D; return 1 + D.comboPer * Math.min(S.combo, D.comboCap); }
-function incomeStatic(S) { return S._bs.sum * S._D.mult * chainMult(S); }
+function incomeStatic(S) { return S._bs.sum * S._D.mult * chainMult(S) * (1 + S._D.emptyPer * S._bs.empty); }
+const SPROUT_SPAN = 6;
+function sproutIv(S, t) { return Math.ceil(12 * Math.pow(1.5, Math.max(0, t - S._D.b))); }
 function income(S) { return incomeStatic(S) * comboMult(S) * (S.ev.frenzy > 0 ? 5 : 1); }
 
 function addGold(S, g) { if (!(g > 0) || !isFinite(g)) return; S.gold += g; S.runGold += g; S.totalGold += g; }
@@ -732,11 +1013,16 @@ function doMove(S, dir, manual) {
         const lt = next[L[last]];
         if (canMerge(lt, tile) && (!lastMerged || rand() < D.cascade)) {
           let nt, ng;
-          if (lt.k === 'n' && tile.k === 'n') { nt = lt.t + 1; ng = lt.g || tile.g; }
+          if (lt.k === 'n' && tile.k === 'n') {
+            nt = lt.t + 1; ng = lt.g || tile.g;
+            if (lt.g && tile.g && D.pBingdi > 0 && rand() < D.pBingdi) { nt++; ng = 0; S.stats.bingdi++; }
+          }
           else if (lt.k === 'w' && tile.k === 'w') { nt = D.b + 1; ng = 0; }
           else { const nn = lt.k === 'n' ? lt : tile; nt = nn.t + D.wildStep; ng = nn.g; S.stats.wilds++; }
           if (lastMerged) S._cascades = (S._cascades || 0) + 1;
+          const sl = Math.max(lt.sl || 0, tile.sl || 0);
           lt.t = nt; lt.k = 'n'; lt.g = ng; lt.mg = 1;
+          lt.sl = sl; lt.s = sl > 0 ? sproutIv(S, nt) : 0;
           consumed.push({ id: tile.id, to: L[last] });
           merges.push({ i: L[last], t: nt, g: ng });
           lastMerged = true; moved = true;
@@ -754,7 +1040,7 @@ function doMove(S, dir, manual) {
     if (t && t.k === 'h') { t.life--; if (t.life <= 0) { next[i] = null; consumed.push({ id: t.id, to: i, fade: 1 }); } }
   }
   const spawned = [];
-  let ns = 1 + (rand() < D.pTwin ? 1 : 0);
+  let ns = 1 + (rand() < D.pTwin ? 1 : 0) + (S.chal.cur === 'breed' ? 1 : 0);
   for (let s = 0; s < ns; s++) { const i = spawnTile(S); if (i !== null) spawned.push(i); }
   const res = { moved: true, merges, consumed, spawned, dir, manual: !!manual };
   afterMove(S, res);
@@ -767,6 +1053,16 @@ function afterMove(S, res) {
   if (res.manual) S.stats.manual++;
   // 顽石试炼
   if (S.chal.cur === 'boulder' && S.run.moves % 12 === 0) { const i = spawnTile(S, 'r'); if (i !== null) res.spawned.push(i); }
+  // 芽：带芽的方块按步数自己长大
+  const cells = S.board.cells;
+  let grew = 0;
+  for (let i = 0; i < cells.length; i++) {
+    const t = cells[i];
+    if (!t || t.k !== 'n' || !(t.sl > 0)) continue;
+    if (t.t >= D.b + SPROUT_SPAN) { t.sl = 0; t.s = 0; continue; }   // 长成了，叶子落下
+    if (--t.s <= 0) { t.t++; t.sl--; t.mg = 1; grew++; t.s = t.sl > 0 ? sproutIv(S, t.t) : 0; }
+  }
+  if (grew) { S.stats.sprouts += grew; res.grew = grew; }
   recalcBoard(S);
   if (res.merges.length) {
     S.combo++; S.dry = 0; S.comboT = 0;
@@ -777,16 +1073,23 @@ function afterMove(S, res) {
       g *= D.echoSec * D.mult * chainMult(S) * comboMult(S);
       addGold(S, g); res.echo = g;
     }
-  } else { S.dry++; if (S.dry >= 3) S.combo = 0; }
+  } else { S.dry++; if (S.dry >= D.dryTol) S.combo = 0; }
   if (S.combo > S.stats.maxCombo) S.stats.maxCombo = S.combo;
   if (res.manual) { const g = D.touchSec * income(S); addGold(S, g); res.touch = g; }
   const mt = S._bs.maxT;
   if (mt > S.run.best) S.run.best = mt;
-  if (mt > S.bestAsc) S.bestAsc = mt;
-  if (mt > S.best) { S.best = mt; emit(S, 'newTier', { t: mt }); if (mt >= FINAL_TIER && !S.finale) { S.finale = 1; emit(S, 'finale'); } }
+  if (mt > S.bestAsc) { S.bestAsc = mt; if (D.term === 21 && S.stats.ascends > 0) S.stats.dongzhiBest = 1; }
+  if (mt > S.bestHatch) S.bestHatch = mt;
+  if (mt > S.best) {
+    S.best = mt; emit(S, 'newTier', { t: mt });
+    if (mt >= HATCH_TIER && !S.finale) { S.finale = 1; emit(S, 'finale'); }
+    if (mt >= FINAL_TIER && !S.finale2) { S.finale2 = 1; emit(S, 'finale2'); }
+  }
+  checkForms(S);
   checkChal(S);
+  if (S.chal.cur === 'clep' && S.run.moves >= CLEP_MOVES) { failChal(S, 'clep'); return; }
   S.jam = !hasMoves(S);
-  if (S.jam && S.chal.cur === 'allin') failChal(S);
+  if (S.jam && S.chal.cur === 'allin') failChal(S, 'jam');
 }
 
 /* ---------- 熔炼 / 疏通 / 沙漏 ---------- */
@@ -805,7 +1108,7 @@ function smeltAt(S, i) {
   S.board.cells[i] = null;
   addGold(S, g); S.relic.embers += e;
   S.stats.smelts++;
-  recalcBoard(S); S.jam = !hasMoves(S);
+  recalcBoard(S); S.jam = !hasMoves(S); checkForms(S);
   return { gold: g, embers: e, id: tile.id, i };
 }
 function collectSand(S, i) {
@@ -813,7 +1116,7 @@ function collectSand(S, i) {
   if (!tile || tile.k !== 'h') return null;
   const g = S._D.sandSec * incomeStatic(S);
   S.board.cells[i] = null; addGold(S, g); S.stats.sands++;
-  recalcBoard(S); S.jam = !hasMoves(S);
+  recalcBoard(S); S.jam = !hasMoves(S); checkForms(S);
   return { gold: g, id: tile.id, i, sand: 1 };
 }
 function jamClear(S) {
@@ -821,7 +1124,8 @@ function jamClear(S) {
   const cells = S.board.cells, n = cells.length;
   const target = Math.max(2, Math.ceil(n * 0.2));
   let gold = 0, embers = 0; const removed = [];
-  const rm = (i) => { const t = cells[i]; if (!t) return; if (t.k === 'n') { gold += smeltValue(S, t) * 0.5; embers += embersFor(S, t) * 0.5; } removed.push(t.id); cells[i] = null; };
+  const fr = S._D.jamFull ? 1 : 0.5;
+  const rm = (i) => { const t = cells[i]; if (!t) return; if (t.k === 'n') { gold += smeltValue(S, t) * fr; embers += embersFor(S, t) * fr; } removed.push(t.id); cells[i] = null; };
   for (let i = 0; i < n; i++) if (cells[i] && cells[i].k !== 'n') rm(i);
   let empty = cells.filter(x => !x).length;
   while (empty < target) {
@@ -831,8 +1135,8 @@ function jamClear(S) {
     empty = cells.filter(x => !x).length;
   }
   addGold(S, gold); S.relic.embers += embers; S.stats.jams++;
-  S.combo = 0;
-  recalcBoard(S); S.jam = !hasMoves(S);
+  if (!S._D.jamFull) S.combo = 0;
+  recalcBoard(S); S.jam = !hasMoves(S); checkForms(S);
   return { gold, embers, removed };
 }
 
@@ -840,12 +1144,13 @@ function jamClear(S) {
 function upCost(id, L) { return UPG_MAP[id].cost(L); }
 function upLocked(S, id) {
   const u = UPG_MAP[id];
-  if (u.req && !u.req(S)) return '需先唤醒傀儡';
+  if (u.req && !u.req(S)) return u.reqText || '需先唤醒傀儡';
   if (id === 'expand') {
     const L = S.up.expand || 0;
     if (S.chal.cur === 'cramped') return '方寸试炼中无法扩建';
-    if (L >= S._D.maxExpand && L < u.max) return '需研究「空间折叠」';
+    if (L >= S._D.maxExpand && L < u.max) return L >= 8 ? '需研究「芥子」' : '需研究「空间折叠」';
   }
+  if (id === 'taibian') { const L = S.up.taibian || 0, need = 33 + 3 * L; if (L < u.max && S.best < need) return '需先炼成' + tierName(need); }
   return null;
 }
 function canBuyUp(S, id) {
@@ -892,6 +1197,11 @@ function buyAeu(S, id) {
   if (L >= u.max || S.ae < u.cost(L)) return false;
   S.ae -= u.cost(L); S.aeu[id] = L + 1; refresh(S); return true;
 }
+function buyShu(S, id) {
+  const u = SHU_MAP[id], L = S.shu[id] || 0;
+  if (L >= u.max || S.sh < u.cost(L)) return false;
+  S.sh -= u.cost(L); S.shu[id] = L + 1; refresh(S); S.jam = !hasMoves(S); return true;
+}
 
 /* ---------- 研究 ---------- */
 function resStatus(S, id) {
@@ -932,10 +1242,11 @@ function tickRes(S, dt) {
 
 /* ---------- 遗物 ---------- */
 function rollCost(S) { return Math.floor(10 * Math.pow(1.09, S.relic.rolls)); }
+function relicAvail(S) { return RELICS.filter(r => (S.relic.own[r.id] || 0) < S._D.relicMax && (!r.req || r.req(S))); }
 function rollRelic(S) {
   const c = rollCost(S);
   if (S.relic.embers < c) return null;
-  const avail = RELICS.filter(r => (S.relic.own[r.id] || 0) < RELIC_MAX);
+  const avail = relicAvail(S);
   if (!avail.length) return null;
   S.relic.embers -= c; S.relic.rolls++;
   const w = [60, 32, 8];
@@ -988,8 +1299,9 @@ function resetRun(S) {
   S.gold = r.memory ? Math.pow(10, 2 * r.memory + 1) : 0;
   S.runGold = 0;
   S.combo = 0; S.dry = 0; S.comboT = 0;
-  S.run = { best: 0, moves: 0, merges: 0, time: 0 };
+  S.run = { best: 0, moves: 0, merges: 0, time: 0, eaten: 0 };
   S.ev = { frenzy: 0, rush: 0 };
+  S._tt = 0; S._decay = 0;
   S.jam = false;
   S._D = derive(S);
   const size = S.chal.cur === 'cramped' ? 0 : Math.min(keep.expand || 0, S._D.maxExpand);
@@ -998,23 +1310,48 @@ function resetRun(S) {
 }
 function ascendGain(S) {
   if (S.bestAsc < ASCEND_TIER) return 0;
-  return Math.max(1, Math.floor(2 * Math.pow(S.psAsc / 1e4, 0.22)));
+  return Math.max(1, Math.floor(2 * Math.pow(S.psAsc / 1e4, 0.22) * S._D.aeMult));
 }
-function doAscend(S) {
-  const g = ascendGain(S);
-  if (g <= 0) return 0;
-  S.ae += g; S.aeTotal += g; S.stats.ascends++;
+function resetSage(S) {
   const keep = {};
   if (S.aeu.keep) ['golemMem', 'blueprint', 'autobuy', 'lab', 'shrine'].forEach(k => { if (S.psu[k]) keep[k] = S.psu[k]; });
   S.psu = keep; S.ps = 0; S.psAsc = 0; S.bestAsc = 0;
   S.chal.cur = null;
-  S.relic.eq = S.relic.eq.slice(0, 2 + (keep.shrine || 0));
+  S._D = derive(S);
+  S.relic.eq = S.relic.eq.slice(0, S._D.relicSlots);
+}
+function giftStones(S) { const L = S.shu.warm || 0; if (L) { S.ps += Math.pow(100, L); refresh(S); } }
+function doAscend(S) {
+  const g = ascendGain(S);
+  if (g <= 0) return 0;
+  S.ae += g; S.aeTotal += g; S.aeHatch += g; S.stats.ascends++;
+  if (!S.cal.on) { S.cal.on = 1; emit(S, 'calOpen'); }
+  resetSage(S);
   resetRun(S);
+  giftStones(S);
+  return g;
+}
+function hatchGain(S) {
+  if (S.bestHatch < HATCH_TIER) return 0;
+  return Math.max(1, Math.floor(Math.pow(1.45, S.bestHatch - HATCH_TIER) * (2 + Math.log10(1 + S.aeHatch)) * S._D.shMult));
+}
+function doHatch(S) {
+  const g = hatchGain(S);
+  if (g <= 0) return 0;
+  S.sh += g; S.shTotal += g; S.stats.hatches++;
+  const ids = AE_KEEP_ALWAYS.slice();
+  for (let i = 1; i <= (S.shu.mark || 0); i++) ids.push.apply(ids, AE_KEEP_MARK[i]);
+  const aeu = {}; ids.forEach(k => { if (S.aeu[k]) aeu[k] = S.aeu[k]; });
+  S.aeu = aeu; S.ae = 0; S.aeHatch = 0; S.bestHatch = 0;
+  resetSage(S);
+  resetRun(S);
+  giftStones(S);
   return g;
 }
 function chalGoal(S, id) { const d = cd(S, id); return d < 3 ? CHAL_MAP[id].goals[d] : null; }
 function enterChal(S, id) {
   if (S.chal.cur || !S.aeu.trial || chalGoal(S, id) === null) return false;
+  if (CHAL_MAP[id].gate && !S.shu.gate) return false;
   const g = reforgeGain(S);
   if (g > 0) { S.relic.embers += reforgeEmbers(S); S.ps += g; S.psAsc += g; S.psTotal += g; S.stats.reforges++; }
   S.chal.cur = id; S.chal.t = 0;
@@ -1026,13 +1363,14 @@ function checkChal(S) {
   const goal = chalGoal(S, id);
   if (goal !== null && S.run.best >= goal) {
     S.chal.done[id] = cd(S, id) + 1; S.chal.cur = null;
+    if (id === 'taotie' && S.run.eaten >= 30) S.stats.taotieWin = 1;
     if (id === 'cramped') { /* 解除限制 */ }
     emit(S, 'chalDone', { id, n: S.chal.done[id] });
     refresh(S);
   }
 }
 function abandonChal(S) { if (!S.chal.cur) return; S.chal.cur = null; refresh(S); S.jam = !hasMoves(S); }
-function failChal(S) { const id = S.chal.cur; S.chal.cur = null; emit(S, 'chalFail', { id }); resetRun(S); }
+function failChal(S, why) { const id = S.chal.cur; S.chal.cur = null; emit(S, 'chalFail', { id, why: why || 'jam' }); resetRun(S); }
 
 /* ---------- 陨星 ---------- */
 const METEORS = [
@@ -1041,9 +1379,12 @@ const METEORS = [
   { id: 'rush', name: '傀儡狂奔', w: 15 },
   { id: 'ember', name: '余烬雨', w: 10 },
   { id: 'gild', name: '点金之光', w: 10 },
+  { id: 'weave', name: '天孙织锦', w: 8 },
+  { id: 'raft', name: '星槎', w: 8 },
 ];
 function pickMeteor(S) {
-  let pool = METEORS.filter(m => !(m.id === 'rush' && !S._D.hasBot) && !(m.id === 'ember' && S.stats.reforges < 1));
+  let pool = METEORS.filter(m => !(m.id === 'rush' && !S._D.hasBot) && !(m.id === 'ember' && S.stats.reforges < 1)
+    && !(m.id === 'weave' && S.stats.ascends < 1) && !(m.id === 'raft' && !S.res.q.length));
   let tw = pool.reduce((a, m) => a + m.w, 0), x = rand() * tw;
   for (const m of pool) { x -= m.w; if (x <= 0) return m.id; }
   return 'rain';
@@ -1062,7 +1403,17 @@ function catchMeteor(S, auto) {
     const n = Math.max(1, Math.round(3 * f));
     out.n = 0;
     for (let i = 0; i < c.length && out.n < n; i++) { c[i][0].g = 1; out.n++; }
-    recalcBoard(S);
+    recalcBoard(S); checkForms(S);
+  }
+  else if (m.type === 'weave') {
+    let lo = Infinity; for (const t of S.board.cells) if (t && t.k === 'n' && t.t < lo) lo = t.t;
+    out.n = 0;
+    if (lo < Infinity) for (const t of S.board.cells) if (t && t.k === 'n' && t.t <= lo + 1) { t.t++; t.mg = 1; out.n++; }
+    recalcBoard(S); S.jam = !hasMoves(S); checkForms(S);
+  }
+  else if (m.type === 'raft') {
+    out.cut = Math.min(0.5, 0.15 * f);
+    for (const q of S.res.q) q.left *= 1 - out.cut;
   }
   return out;
 }
@@ -1162,15 +1513,22 @@ const AI = {
 
 /* ---------- 主循环 ---------- */
 function tick(S, dt, sink) {
+  // 节气
+  if (S.cal.on) {
+    S.cal.t += dt;
+    if (S.cal.cd > 0) S.cal.cd = Math.max(0, S.cal.cd - dt);
+    const ti = termIdx(S);
+    if (ti !== S.cal.last) { S.cal.last = ti; S.cal.seen |= (1 << ti); refresh(S); S.jam = !hasMoves(S); emit(S, 'term', { i: ti }); }
+  }
   const D = S._D;
   S.stats.play += dt; S.run.time += dt; if (S.chal.cur) S.chal.t += dt;
   if (S.ev.frenzy > 0) S.ev.frenzy = Math.max(0, S.ev.frenzy - dt);
   if (S.ev.rush > 0) S.ev.rush = Math.max(0, S.ev.rush - dt);
-  S.comboT += dt; if (S.comboT > 6 && S.combo > 0) S.combo = 0;
+  S.comboT += dt; if (S.comboT > D.comboWin && S.combo > 0) S.combo = 0;
   // 傀儡
   let botMoves = 0;
   if (D.hasBot && S.bot.on) {
-    S.bot.acc += dt * Math.min(MAX_BOT_RATE, D.botRate * (S.ev.rush > 0 ? 3 : 1));
+    S.bot.acc += dt * Math.min(D.botCap, D.botRate * (S.ev.rush > 0 ? 3 : 1));
     let n = Math.floor(S.bot.acc);
     const cap = sink && sink.cap || 400;
     if (n > cap) { n = cap; S.bot.acc = 0; } else S.bot.acc -= n;
@@ -1188,6 +1546,7 @@ function tick(S, dt, sink) {
     }
   }
   addGold(S, income(S) * dt);
+  if (S._D.interest > 0 && S.gold > 0) addGold(S, S.gold * S._D.interest * dt);
   tickRes(S, dt);
   // 陨星
   if (S.stats.play > 150) {
@@ -1210,13 +1569,29 @@ function tick(S, dt, sink) {
       if (i >= 0) { const t = S.board.cells[i]; if (t.t > 1) { t.t--; emit(S, 'decay', { i }); recalcBoard(S); } }
     }
   }
+  // 饕餮试炼
+  if (S.chal.cur === 'taotie') {
+    S._tt = (S._tt || 0) + dt;
+    if (S._tt >= 20) {
+      S._tt = 0;
+      const cells = S.board.cells, top = S._bs.maxI;
+      let j = -1;
+      for (let i = 0; i < cells.length; i++) { const t = cells[i]; if (i === top || !t || t.k !== 'n') continue; if (j < 0 || t.t > cells[j].t) j = i; }
+      if (j >= 0) { emit(S, 'taotie', { i: j, t: cells[j].t }); cells[j] = null; S.stats.taotie++; S.run.eaten++; recalcBoard(S); S.jam = !hasMoves(S); }
+    }
+  }
   // 自动购买
   S._abT = (S._abT || 0) + dt;
-  if (S.psu.autobuy && S._abT >= 0.5) { S._abT = 0; autoBuy(S); }
+  if (S._abT >= 0.5) { S._abT = 0; if (S.psu.autobuy) autoBuy(S); if (S.shu.wuwei) autoBuyPrestige(S); }
+  // 自动飞升（先于自动重铸判断）
+  if (S.shu.nest && S.autoAsc.on && !S.chal.cur) {
+    const g = ascendGain(S);
+    if (g > 0 && g >= Math.max(1, S.aeHatch) * (S.autoAsc.x - 1) && S.run.time > 10) { const got = doAscend(S); emit(S, 'autoAscend', { g: got }); return botMoves; }
+  }
   // 自动重铸
   if (S.aeu.autoRef && S.autoRef.on && !S.chal.cur) {
     const g = reforgeGain(S);
-    if (g > 0 && g >= Math.max(1, S.ps) * (S.autoRef.x - 1) && S.run.time > 10) { const got = doReforge(S); emit(S, 'autoReforge', { g: got }); }
+    if (g > 0 && g >= Math.max(1, S.psAsc) * (S.autoRef.x - 1) && S.run.time > 10) { const got = doReforge(S); emit(S, 'autoReforge', { g: got }); }
   }
   // 成就
   S._achT = (S._achT || 0) + dt;
@@ -1234,6 +1609,21 @@ function autoBuy(S) {
     if (!any) break;
   }
   return bought;
+}
+function autoBuyPrestige(S) {
+  let n = 0;
+  const lists = [[PSU, 'psu', 'ps', S.wuwei.psu], [AEU, 'aeu', 'ae', S.wuwei.aeu]];
+  for (const [list, lv, cur, on] of lists) {
+    if (!on) continue;
+    for (let pass = 0; pass < 60; pass++) {
+      let best = null, bc = Infinity;
+      for (const u of list) { const L = S[lv][u.id] || 0; if (L >= u.max) continue; const c = u.cost(L); if (c <= S[cur] && c < bc) { bc = c; best = u; } }
+      if (!best) break;
+      S[cur] -= bc; S[lv][best.id] = (S[lv][best.id] || 0) + 1; n++;
+    }
+  }
+  if (n) refresh(S);
+  return n;
 }
 function checkAch(S) {
   let n = 0;
@@ -1256,11 +1646,13 @@ function applyOffline(S, sec) {
 }
 
 /* ---------- 存档 ---------- */
-const SAVE_KEYS = ['v', 'gold', 'runGold', 'totalGold', 'up', 'ps', 'psAsc', 'psTotal', 'psu', 'ae', 'aeTotal', 'aeu', 'res', 'relic', 'ach', 'chal', 'board', 'nid', 'run', 'best', 'bestAsc', 'combo', 'dry', 'bot', 'auto', 'autoRef', 'ev', 'met', 'stats', 'finale', 'seen', 'last', 'set'];
+const SAVE_KEYS = ['v', 'gold', 'runGold', 'totalGold', 'up', 'ps', 'psAsc', 'psTotal', 'psu', 'ae', 'aeTotal', 'aeu', 'res', 'relic', 'ach', 'chal', 'board', 'nid', 'run', 'best', 'bestAsc', 'combo', 'dry', 'bot', 'auto', 'autoRef', 'ev', 'met', 'stats', 'finale', 'seen', 'last', 'set',
+  'sh', 'shTotal', 'shu', 'bestHatch', 'aeHatch', 'autoAsc', 'wuwei', 'cal', 'form', 'finale2'];
 function serialize(S) {
   const o = {};
   for (const k of SAVE_KEYS) o[k] = S[k];
-  o.board = { r: S.board.r, c: S.board.c, cells: S.board.cells.map(t => t ? [t.t, t.k, t.g, t.life === Infinity ? 999 : t.life] : 0) };
+  o.board = { r: S.board.r, c: S.board.c, cells: S.board.cells.map(t => t ? [t.t, t.k, t.g, t.life === Infinity ? 999 : t.life, t.s || 0, t.sl || 0] : 0) };
+  o.v = 2;
   o.last = Date.now();
   return JSON.stringify(o);
 }
@@ -1275,9 +1667,14 @@ function deserialize(str) {
   }
   if (!S.relic.eq) S.relic.eq = [];
   if (!S.res.q) S.res.q = [];
+  // 卷一存档迁移：此前累计的以太计入本孵化周期，历史最高视为本周期最高
+  if (o.aeHatch === undefined) S.aeHatch = S.aeTotal || 0;
+  if (o.bestHatch === undefined) S.bestHatch = S.best || 0;
+  if (o.cal === undefined && S.stats.ascends > 0) S.cal.on = 1;
+  if (!S.run.eaten) S.run.eaten = 0;
   if (o.board && o.board.cells) {
     let id = S.nid || 1;
-    S.board = { r: o.board.r, c: o.board.c, cells: o.board.cells.map(x => x ? { id: id++, t: x[0], k: x[1], g: x[2], life: x[3] === 999 ? Infinity : x[3] } : null) };
+    S.board = { r: o.board.r, c: o.board.c, cells: o.board.cells.map(x => x ? { id: id++, t: x[0], k: x[1], g: x[2], life: x[3] === 999 ? Infinity : x[3], s: x[4] || 0, sl: x[5] || 0 } : null) };
     S.nid = id;
   }
   S.met.cur = null;
@@ -1287,8 +1684,9 @@ function deserialize(str) {
 }
 
 const api = {
-  BOARD_SIZES, TIER_NAMES, REFORGE_TIER, ASCEND_TIER, FINAL_TIER, UPG, UPG_MAP, RES, RES_MAP, PSU, PSU_MAP, AEU, AEU_MAP,
-  RELICS, RELIC_MAP, RARITY, RELIC_MAX, CHAL, CHAL_MAP, ACH, METEORS,
+  BOARD_SIZES, TIER_NAMES, TIER_LORE, REFORGE_TIER, ASCEND_TIER, HATCH_TIER, FINAL_TIER, CLEP_MOVES, UPG, UPG_MAP, RES, RES_MAP, PSU, PSU_MAP, AEU, AEU_MAP, SHU, SHU_MAP,
+  RELICS, RELIC_MAP, RARITY, RELIC_MAX, CHAL, CHAL_MAP, ACH, METEORS, TERMS, TERM_LEN, FORMS, FORM_MAP,
+  tierLore, chalVisible, termIdx, termLeft, calSkip, formCount, checkForms, relicAvail, hatchGain, doHatch, buyShu, autoBuyPrestige,
   opts, fmt, fmtTime, pct, xm, tierName, pow2,
   newState, derive, refresh, recalcBoard, doMove, smeltAt, collectSand, jamClear, hasMoves,
   upCost, upLocked, canBuyUp, buyUp, maxAffordable, buyPsu, buyAeu,
@@ -1444,8 +1842,8 @@ const Cloud = window.Cloud = {
     this.rows.forEach((r, i) => {
       const p = this.profiles[r.id] || {};
       const name = p.name || (r.id === this.uid ? '你' : '匿名炼金师');
-      const best = Math.max(1, Math.min(60, r.best | 0));
-      h += `<tr class="${r.id === this.uid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${p.avatarUrl ? `<img src="${esc(p.avatarUrl)}" alt="">` : ''}${esc(name)}</td><td>${esc(App.tierFull(best))}</td><td class="r num">${(r.chal | 0)}/24</td><td class="r num">${(r.asc | 0)}</td></tr>`;
+      const best = Math.max(1, Math.min(80, r.best | 0));
+      h += `<tr class="${r.id === this.uid ? 'me' : ''}"><td class="num">${i + 1}</td><td>${p.avatarUrl ? `<img src="${esc(p.avatarUrl)}" alt="">` : ''}${esc(name)}</td><td>${esc(App.tierFull(best))}</td><td class="r num">${(r.chal | 0)}/${G.CHAL.length * 3}</td><td class="r num">${(r.asc | 0)}</td></tr>`;
     });
     return h + '</tbody></table>';
   },
@@ -1472,14 +1870,40 @@ const TILE = [null,
   ['#ffc93c', '#4a2a00'], ['linear-gradient(135deg,#3b2a6e,#a23d8f)', '#ffe1fb'], ['linear-gradient(135deg,#0f7f86,#41d6c9)', '#00211f'],
   ['radial-gradient(circle at 50% 40%,#2c2c4a,#06060c)', '#9ef0ff'], ['linear-gradient(135deg,#7d0c25,#d6213f 55%,#f0b13a)', '#fff1c9'],
 ];
+// 卷二：每一阶都按名字画
+const TILE2 = {
+  31: ['linear-gradient(118deg,#f7eed6 0 69%,#3a2a16 69% 70.4%,#efe2bf 70.4% 81%,#3a2a16 81% 82.2%,#e9dab4 82.2%)', '#4a3416'],
+  32: ['radial-gradient(circle at 50% 42%,#fff7f3 0,#f7cdd0 42%,#c27b94 100%)', '#4c1427'],
+  33: ['linear-gradient(160deg,#e6fcf7,#86dcd2 55%,#2c9ba5)', '#05343a'],
+  34: ['radial-gradient(circle at 32% 28%,#7656b3,#2b1b55 58%,#110a25)', '#eadcff'],
+  35: ['radial-gradient(ellipse 75% 36% at 50% 108%,#7fb35f 0 62%,transparent 64%),linear-gradient(#8f5e36,#563619)', '#fcebd0'],
+  36: ['repeating-radial-gradient(circle at 50% 50%,#d6ecf7 0 7%,#acd5eb 7% 14%)', '#0d3651'],
+  37: ['linear-gradient(180deg,#ffd77e 0%,#f28b3d 48%,#a5223a 100%)', '#fff5e2'],
+  38: ['linear-gradient(90deg,transparent 46%,rgba(214,240,196,.5) 46% 54%,transparent 54%),repeating-linear-gradient(0deg,#1d5537 0 12%,#2a7049 12% 24%)', '#ecffe1'],
+  39: ['linear-gradient(90deg,#ffe08f 0 50%,#211a3a 50%)', '#b8241a', 'text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 7px rgba(255,255,255,.7);'],
+  40: ['radial-gradient(circle at 28% 26%,#effff6 0 7%,transparent 8%),radial-gradient(circle at 74% 70%,#ddfff1 0 5%,transparent 6%),linear-gradient(135deg,#1b8667,#5bc99c 58%,#0e5743)', '#f2fff9'],
+  41: ['radial-gradient(ellipse 48% 30% at 50% 92%,#f7e27a 0 50%,transparent 53%),linear-gradient(#3b2b10,#1a1305)', '#ffe98c'],
+  42: ['radial-gradient(circle at 36% 30%,#9aa0b6 0,#2b2e3c 34%,#06060b 74%)', '#e9ecff'],
+  43: ['linear-gradient(135deg,#d3dae1 0 46%,#f2c75a 46% 50%,#8c96a1 50%)', '#18212a'],
+  44: ['radial-gradient(ellipse 70% 40% at 50% 118%,#e0f2e6 0 38%,#8fb49d 42% 62%,transparent 64%),linear-gradient(#1c3529,#2f5241)', '#eafff1', 'text-shadow:0 1px 3px rgba(0,0,0,.6);'],
+  45: ['radial-gradient(ellipse 28% 44% at 50% 50%,#000 0 70%,#5c1020 76% 100%),linear-gradient(#3a0812,#1f040a)', '#ffcfd8'],
+  46: ['#f6f5ef', '#726f64', 'box-shadow:0 0 0 1px #d6d5ca inset;'],
+  47: ['linear-gradient(180deg,#e2e6e9,#bcc3c8 50%,#eceff1)', '#555e66'],
+  48: ['linear-gradient(180deg,#fffdf3 0%,#ffeaa9 49%,#ffb65d 50%,#ffd38c 100%)', '#5b2b00'],
+  49: ['radial-gradient(circle at 50% 20%,#fffbe8 0 3.5%,rgba(255,251,232,.25) 5.5%,#050508 10%)', '#f1ede0'],
+  50: ['radial-gradient(circle at 30% 26%,rgba(255,255,255,.95) 0 1.6%,transparent 2.6%),radial-gradient(circle at 72% 34%,rgba(255,255,255,.85) 0 1.1%,transparent 2.1%),radial-gradient(circle at 62% 80%,rgba(255,255,255,.75) 0 1.3%,transparent 2.3%),radial-gradient(circle at 24% 72%,rgba(255,255,255,.6) 0 .9%,transparent 1.9%),radial-gradient(circle at 50% 46%,#ffefb3 0,#f0b43c 48%,#9e5a0c 100%)', '#3a1d00', 'box-shadow:0 0 14px rgba(255,236,170,.55) inset;'],
+};
+const NO_GLOW = { 31: 1, 33: 1, 39: 1, 44: 1, 46: 1, 47: 1, 48: 1, 50: 1 };
 (function injectTileCss() {
   let css = '';
-  for (let t = 1; t <= 40; t++) {
+  for (let t = 1; t <= 60; t++) {
     let bg, fg, extra = '';
     if (t < TILE.length) { [bg, fg] = TILE[t]; }
     else if (t === 30) { bg = 'radial-gradient(circle at 50% 38%,#fffbe8 0,#ffd36b 22%,#b34fd1 58%,#1a0b33 100%)'; fg = '#1a0b33'; extra = 'box-shadow:0 0 18px rgba(255,214,120,.8) inset;'; }
+    else if (TILE2[t]) { [bg, fg] = TILE2[t]; extra = TILE2[t][2] || ''; }
+    else if (t > 50) { const h = 30 + (t - 50) * 23; bg = `radial-gradient(circle at 50% 46%,hsl(${h} 90% 72%) 0,hsl(${h} 70% 38%) 50%,hsl(${h} 60% 12%) 100%)`; fg = `hsl(${h} 100% 94%)`; }
     else { const h = (t * 47) % 360; bg = `linear-gradient(135deg,hsl(${h} 70% 22%),hsl(${(h + 60) % 360} 80% 45%))`; fg = `hsl(${h} 100% 92%)`; }
-    if (t >= 17) extra += 'text-shadow:0 0 8px rgba(255,255,255,.35);';
+    if (t >= 17 && !NO_GLOW[t]) extra += 'text-shadow:0 0 8px rgba(255,255,255,.35);';
     css += `.t${t} .face{background:${bg};color:${fg};${extra}}\n`;
   }
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -1529,12 +1953,12 @@ function modal(title, body, acts) {
   return close;
 }
 App.modal = modal;
-function toast(html, kind) {
+function toast(html, kind, ms) {
   const box = $('#toasts');
   const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.innerHTML = html;
   box.appendChild(t);
   while (box.children.length > 3) box.firstChild.remove();
-  setTimeout(() => t.remove(), 3600);
+  setTimeout(() => t.remove(), ms || 3600);
 }
 App.toast = toast;
 
@@ -1571,7 +1995,7 @@ function place(n, i, instant) {
   n.style.transform = `translate(${c * B.cell}px,${r * B.cell}px)`;
   if (instant) { void n.offsetWidth; n.style.transition = ''; }
 }
-function tileSig(t) { return t.k + t.t + (t.g ? 'g' : '') + (t.k === 'h' ? t.life : ''); }
+function tileSig(t) { return t.k + t.t + (t.g ? 'g' : '') + (t.sl > 0 ? 's' + t.sl : '') + (t.k === 'h' ? t.life : ''); }
 function paintTile(n, t) {
   const sig = tileSig(t);
   if (n._sig === sig) return;
@@ -1580,7 +2004,7 @@ function paintTile(n, t) {
   let inner;
   if (t.k === 'n') {
     const L = tileLabel(t.t);
-    cls += ' t' + Math.min(t.t, 40) + (t.g ? ' gild' : '');
+    cls += ' t' + Math.min(t.t, 60) + (t.g ? ' gild' : '') + (t.sl > 0 ? ' sprout' : '');
     inner = `<div class="face"><span class="v d${L.d}">${L.v}</span><span class="n">${esc(G.tierName(t.t))}</span></div>`;
   } else if (t.k === 'w') { cls += ' wild'; inner = '<div class="face"><span class="v">✦</span><span class="n">万能</span></div>'; }
   else if (t.k === 'h') { cls += ' sand'; inner = `<div class="face"><span class="v">⌛</span><span class="n">${t.life === Infinity ? '时砂' : t.life + ' 步'}</span></div>`; }
@@ -1588,7 +2012,7 @@ function paintTile(n, t) {
   const keep = n.classList.contains('spawn') ? ' spawn' : '';
   n.className = cls + keep;
   n.innerHTML = inner;
-  n.setAttribute('aria-label', t.k === 'n' ? tierFull(t.t) : t.k === 'w' ? '万能种' : t.k === 'h' ? '沙漏' : '顽石');
+  n.setAttribute('aria-label', t.k === 'n' ? tierFull(t.t) + (t.g ? '，镀金' : '') + (t.sl > 0 ? '，带芽' : '') : t.k === 'w' ? '万能种' : t.k === 'h' ? '沙漏' : '顽石');
 }
 function renderTiles(anim, res) {
   if (S.board.r !== B.R || S.board.c !== B.C) { layoutBoard(); anim = false; }
@@ -1736,20 +2160,35 @@ function drainEvents() {
     if (e.type === 'newTier') {
       if (e.t === G.REFORGE_TIER) toast('<b>红玉已成</b>：熔炉重铸已解锁，去「贤者」页看看。', 'gold');
       else if (e.t === G.ASCEND_TIER) toast('<b>贤者石已成</b>：飞升已解锁。', 'gold');
-      else if (e.t >= 7) toast('首次炼成 <b>' + esc(tierFull(e.t)) + '</b>', 'gold');
+      else if (e.t === G.HATCH_TIER) { /* 由终章弹窗接手 */ }
+      else if (e.t > G.HATCH_TIER && e.t !== G.FINAL_TIER) toast('首次炼成 <b>' + esc(tierFull(e.t)) + '</b><br>' + esc(G.tierLore(e.t)), 'gold', 6500);
+      else if (e.t >= 7 && e.t < G.HATCH_TIER) toast('首次炼成 <b>' + esc(tierFull(e.t)) + '</b>', 'gold');
     } else if (e.type === 'finale') {
       setTimeout(finaleModal, 400);
+    } else if (e.type === 'finale2') {
+      setTimeout(finale2Modal, 400);
     } else if (e.type === 'research') {
       toast('研究完成：<b>' + esc(G.RES_MAP[e.id].name) + '</b> Lv' + e.lv);
     } else if (e.type === 'ach') {
-      const a = G.ACH.find(x => x.id === e.id); if (a) toast('成就 <b>' + esc(a.name) + '</b> · ' + esc(a.desc) + '（产出 ×1.03）', 'gold');
+      const a = G.ACH.find(x => x.id === e.id); if (a) toast('成就 <b>' + esc(a.name) + '</b>：' + esc(a.desc) + '（产出 ×1.03）', 'gold');
+    } else if (e.type === 'form') {
+      const f = G.FORM_MAP[e.id]; if (f) toast('棋谱新录 <b>' + esc(f.name) + '</b>：' + esc(f.desc) + '（产出 ×' + (1.04 + 0.01 * (S.res.lv.pu || 0)).toFixed(2) + '）', 'gold', 5000);
+    } else if (e.type === 'term') {
+      const T = G.TERMS[e.i]; if (T) toast('节气 <b>' + esc(T.name) + '</b>：' + esc(T.d(S._D.termK)));
+      B.dirty = true;
+    } else if (e.type === 'calOpen') {
+      setTimeout(calOpenModal, 600);
     } else if (e.type === 'chalDone') {
       const c = G.CHAL_MAP[e.id]; toast('试炼 <b>' + esc(c.name) + ' ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][e.n - 1] + '</b> 完成！限制已解除。奖励：' + esc(c.reward), 'gold');
     } else if (e.type === 'chalFail') {
-      toast('试炼 <b>' + esc(G.CHAL_MAP[e.id].name) + '</b> 失败：棋盘卡死。已重新开始本轮。', 'bad');
+      toast('试炼 <b>' + esc(G.CHAL_MAP[e.id].name) + '</b> 失败：' + (e.why === 'clep' ? '刻漏已经漏尽' : '棋盘卡死') + '。试炼已结束，本轮重新开始。', 'bad');
       B.dirty = true;
+    } else if (e.type === 'taotie') {
+      floatText(e.i, '饕餮吞下' + G.tierName(e.t), 'ember'); B.dirty = true;
     } else if (e.type === 'autoReforge') {
       toast('自动重铸：+' + fmt(e.g) + ' 贤者石'); B.dirty = true;
+    } else if (e.type === 'autoAscend') {
+      toast('扶摇直上：自动飞升，+' + fmt(e.g) + ' 以太', 'gold'); B.dirty = true;
     } else if (e.type === 'meteorAuto') {
       if (e.type) toast('引星阵收下了一颗陨星：' + meteorText(e));
     }
@@ -1762,13 +2201,40 @@ function meteorText(r) {
   if (r.type === 'rush') return '傀儡狂奔，速度 ×3，持续 ' + Math.round(r.sec) + ' 秒';
   if (r.type === 'ember') return '余烬雨，+' + fmt(r.embers) + ' 余烬';
   if (r.type === 'gild') return '点金之光，' + r.n + ' 个方块镀上了金';
+  if (r.type === 'weave') return '天孙织锦，最低两级的 ' + r.n + ' 个方块各升一级';
+  if (r.type === 'raft') return '星槎来访，进行中的研究剩余时间 −' + Math.round(r.cut * 100) + '%';
   return '';
 }
 function finaleModal() {
   const t = S.stats.play;
-  modal('宇宙卵已成', `<p>你从一块铅开始，把棋盘炼成了 2<sup>30</sup>。这是当前版本的前沿。</p>
-  <p>累计游玩 <b>${fmtTime(t)}</b>，滑动 <b>${fmt(S.stats.moves)}</b> 次，重铸 <b>${S.stats.reforges}</b> 次，飞升 <b>${S.stats.ascends}</b> 次，试炼 <b>${G.chalTotal(S)}/24</b>。</p>
-  <p>游戏不会结束：剩余的试炼、遗物和更高的方块仍在等你，排行榜也会记下这一刻。</p>`, [{ label: '继续炼金', kind: 'primary' }]);
+  modal('宇宙卵已成', `<p>你从一块铅开始，把棋盘炼成了 2<sup>30</sup>。</p>
+  <p>卵在动。</p>
+  <p>「孵化」页已经打开：孵化宇宙卵能得到卵壳，用来刻下壳纹。卵壳之后还有二十阶，最后一阶是一粒小米。</p>
+  <p class="note" style="color:var(--muted);font-size:13px">累计游玩 ${fmtTime(t)}，滑动 ${fmt(S.stats.moves)} 次，重铸 ${S.stats.reforges} 次，飞升 ${S.stats.ascends} 次，试炼 ${G.chalTotal(S)} 档。</p>`,
+  [{ label: '继续炼金' }, { label: '去孵化页', kind: 'primary', fn: () => App.setTab('hatch') }]);
+}
+function finale2Modal() {
+  const t = S.stats.play;
+  modal('一粟藏界', `<p>2<sup>50</sup>，大约一千一百兆。你把它炼成了一粒小米。</p>
+  <p>从一块铅开始，你经过了五十个名字：金属、宝石、日月、混沌、宇宙卵、三魂、山海、丹炉，最后是庄子的那几步——心斋、坐忘、朝彻、见独。</p>
+  <p class="note" style="color:var(--muted);font-size:13px">累计游玩 ${fmtTime(t)}，滑动 ${fmt(S.stats.moves)} 次，孵化 ${S.stats.hatches} 次，试炼 ${G.chalTotal(S)} 档，棋谱 ${G.formCount(S)}/${G.FORMS.length}。</p>
+  <p>这是卷二的尽头。棋盘不会停：再往上，名字只剩「芥子」加序号。排行榜记下了这一刻。</p>`, [{ label: '继续炼金', kind: 'primary' }]);
+}
+function calOpenModal() {
+  const T = G.TERMS[G.termIdx(S)] || G.TERMS[0];
+  modal('历法开始运转', `<p>以太让你看见了天时。从今天起，炉边多了一本历：二十四个节气轮流当值，每个约 5 分钟（只在页面打开时走），一年大约两小时。</p>
+  <p>每个节气各有脾气：立春催生，惊蛰引星，清明多烬，冬至一阳来复；大暑和大寒则有得有失。</p>
+  <p>当值的是 <b>${esc(T.name)}</b>：${esc(T.d(S._D.termK))}。当前节气显示在棋盘上方，全年的历在「图鉴」里。</p>`);
+}
+function newsModal() {
+  modal('工坊扩建完工', `<p>宇宙卵之后，新添了二十阶方块：从壳被啄开的那一下，一路炼到一粒小米。每一阶都写进了「图鉴」。</p>
+  <ul>
+    <li><b>孵化</b>：炼成宇宙卵后可以孵化，得到卵壳，刻下十五种壳纹。</li>
+    <li><b>二十四节气</b>：首次飞升后历法运转，每个节气各有规矩。</li>
+    <li><b>棋谱</b>：十六种藏在棋盘上的棋形，每录一种，产出 ×1.04。</li>
+    <li>孵化后工坊的新手艺：<b>芽</b>（方块自己长大）、<b>并蒂</b>、<b>千手</b>、<b>胎变</b>。</li>
+    <li>四项<b>天劫试炼</b>、六件遗物、两种陨星、三门研究，棋盘最大到 9×9。</li>
+  </ul>`, [{ label: '去看看', kind: 'primary' }]);
 }
 
 /* ---------- 陨星 ---------- */
@@ -1796,13 +2262,14 @@ function refreshTop() {
   show('cPs', S.stats.reforges > 0 || S.ps > 0, fmt(S.ps));
   show('cAe', S.stats.ascends > 0 || S.ae > 0, fmt(S.ae));
   show('cEm', S.relic.embers > 0 || S.stats.reforges > 0, fmt(S.relic.embers));
+  show('cSh', S.stats.hatches > 0 || S.sh > 0, fmt(S.sh));
 }
 function refreshLeft() {
   const D = S._D, bs = S._bs;
   setHtml('stBest', bs.maxT ? `${esc(G.tierName(bs.maxT))}<small>${tierShort(bs.maxT)}</small>` : '—');
   setHtml('stChain', D.chainPer > 0 ? `${bs.chain} 节<small>×${G.chainMult(S).toFixed(2)}</small>` : `${bs.chain} 节<small>未激活</small>`);
   setHtml('stCombo', `${Math.min(S.combo, 9999)}<small>${D.comboPer > 0 ? '×' + G.comboMult(S).toFixed(2) : '/ ' + D.comboCap}</small>`);
-  let bot = !D.hasBot ? '未唤醒' : !S.bot.on ? '休息中' : (Math.min(200, D.botRate * (S.ev.rush > 0 ? 3 : 1))).toFixed(D.botRate < 10 ? 1 : 0) + ' 步/秒';
+  let bot = !D.hasBot ? '未唤醒' : !S.bot.on ? '休息中' : (Math.min(D.botCap, D.botRate * (S.ev.rush > 0 ? 3 : 1))).toFixed(D.botRate < 10 ? 1 : 0) + ' 步/秒';
   setHtml('stBot', esc(bot) + (S.ev.frenzy > 0 ? `<small>狂热 ${Math.ceil(S.ev.frenzy)}s</small>` : S.ev.rush > 0 ? `<small>狂奔 ${Math.ceil(S.ev.rush)}s</small>` : ''));
   // 控制按钮
   const bb = $('#btnBot');
@@ -1822,8 +2289,25 @@ function refreshLeft() {
   if (S.chal.cur) {
     const c = G.CHAL_MAP[S.chal.cur], goal = G.chalGoal(S, S.chal.cur);
     cb.hidden = false;
-    setHtml('chalBannerT', `<b>试炼 · ${esc(c.name)}</b> ${esc(c.rule)} 目标：${esc(tierFull(goal))}，本轮最高 ${esc(G.tierName(S.run.best) || '—')}，用时 ${fmtTime(S.chal.t)}`);
+    let extra = '';
+    if (S.chal.cur === 'clep') extra = `，刻漏还剩 <span class="num">${fmt(Math.max(0, G.CLEP_MOVES - S.run.moves))}</span> 步`;
+    else if (S.chal.cur === 'taotie') extra = `，饕餮 ${Math.max(0, Math.ceil(20 - (S._tt || 0)))} 秒后进食`;
+    setHtml('chalBannerT', `<b>试炼 · ${esc(c.name)}</b> ${esc(c.rule)} 目标：${esc(tierFull(goal))}，本轮最高 ${esc(G.tierName(S.run.best) || '—')}，用时 ${fmtTime(S.chal.t)}${extra}`);
   } else cb.hidden = true;
+  // 节气
+  const tb = $('#termBar');
+  if (S.cal.on) {
+    tb.hidden = false;
+    const ti = G.termIdx(S), T = G.TERMS[ti];
+    setText('termName', T.name);
+    setText('termDesc', T.d(D.termK));
+    setText('termLeft', '还剩 ' + fmtTime(G.termLeft(S)));
+    let wh = ''; for (let i = 0; i < 24; i++) wh += `<i class="${i === ti ? 'cur' : (S.cal.seen & (1 << i)) ? 'on' : ''}"></i>`;
+    setHtml('termWheel', wh);
+    const sk = $('#btnSkip');
+    sk.hidden = !S.shu.shishi;
+    if (S.shu.shishi) { sk.disabled = S.cal.cd > 0; setText('btnSkip', S.cal.cd > 0 ? '拨历（' + fmtTime(S.cal.cd) + '）' : '拨历：到' + G.TERMS[(ti + 1) % 24].name); }
+  } else tb.hidden = true;
   // 目标
   const g = goalInfo();
   setText('goalT', g.t); setText('goalS', g.s);
@@ -1832,6 +2316,8 @@ function refreshLeft() {
   if ($('#multBox').open) {
     const rows = D.parts.filter(p => p[1] !== 1).map(p => [p[0], G.xm(p[1])]);
     rows.push(['共鸣链', '×' + G.chainMult(S).toFixed(2)], ['连击', '×' + G.comboMult(S).toFixed(2)]);
+    if (D.emptyPer > 0) rows.push(['空格（' + S._bs.empty + ' 格）', '×' + (1 + D.emptyPer * S._bs.empty).toFixed(2)]);
+    if (D.term >= 0) rows.push(['当值节气', G.TERMS[D.term].name]);
     if (S.ev.frenzy > 0) rows.push(['炼金狂热', '×5']);
     rows.push(['产出底数', D.M.toFixed(2) + '（每级 ×' + D.M.toFixed(2) + '）'], ['新方块基底', G.tierName(D.b) + '（' + tierShort(D.b) + '）']);
     rows.push(['棋盘基础产出', fmt(S._bs.sum) + '/秒'], ['总产出', fmt(G.income(S)) + '/秒']);
@@ -1850,9 +2336,18 @@ function goalInfo() {
     if (S.bestAsc < G.ASCEND_TIER) return { t: '炼成贤者石（2²⁰）', s: '达成后解锁飞升。嬗变基底、傀儡速度和更大的棋盘是关键。本次飞升最高：' + (G.tierName(S.bestAsc) || '—'), p: S.bestAsc / G.ASCEND_TIER };
     return { t: '飞升', s: '到「飞升」页飞升，可得 ' + fmt(G.ascendGain(S)) + ' 以太。以太升级永久保留。', p: 1 };
   }
+  const ct = G.chalVisible(S).length * 3;
   if (!S.aeu.trial) return { t: '开启试炼之门', s: '在「飞升」页花 3 以太开启试炼。试炼奖励是通往宇宙卵的必经之路。', p: S.ae / 3 };
-  if (S.best < G.FINAL_TIER) return { t: '炼成宇宙卵（2³⁰）', s: '抵达当前版本的前沿。历史最高：' + G.tierName(S.best) + '，试炼 ' + G.chalTotal(S) + '/24。', p: S.best / G.FINAL_TIER };
-  return { t: '你已抵达前沿', s: '试炼 ' + G.chalTotal(S) + '/24，成就 ' + G.achCount(S) + '/' + G.ACH.length + '。可以继续刷新排行榜纪录。', p: 1 };
+  if (S.best < G.HATCH_TIER) return { t: '炼成宇宙卵（2³⁰）', s: '卵里还藏着二十阶。历史最高：' + G.tierName(S.best) + '，试炼 ' + G.chalTotal(S) + '/' + ct + '。', p: S.best / G.HATCH_TIER };
+  if (S.stats.hatches === 0) {
+    if (S.bestHatch >= G.HATCH_TIER) return { t: '孵化宇宙卵', s: '到「孵化」页孵化，可得 ' + fmt(G.hatchGain(S)) + ' 枚卵壳。每多炼高一级再孵化，卵壳 ×1.45。', p: 1 };
+    return { t: '孵化宇宙卵', s: '在本次孵化周期内再炼成一次宇宙卵，就可以孵化。', p: S.bestHatch / G.HATCH_TIER };
+  }
+  if (S.best < G.FINAL_TIER) {
+    const t = S.best + 1;
+    return { t: '炼成' + G.tierName(t) + '（' + tierShort(t) + '）', s: '本孵化周期最高：' + (G.tierName(S.bestHatch) || '—') + '，现在孵化可得 ' + fmt(G.hatchGain(S)) + ' 卵壳。新方块基底：' + G.tierName(S._D.b) + '。', p: S.bestHatch / t };
+  }
+  return { t: '一粟藏界', s: '卷二已到尽头。试炼 ' + G.chalTotal(S) + '/' + ct + '，棋谱 ' + G.formCount(S) + '/' + G.FORMS.length + '，成就 ' + G.achCount(S) + '/' + G.ACH.length + '。', p: 1 };
 }
 
 /* ---------- 面板 ---------- */
@@ -1862,7 +2357,9 @@ const TABS = [
   { id: 'relic', name: '遗物', show: () => S.stats.reforges > 0 || S.relic.embers > 0 },
   { id: 'sage', name: '贤者', show: () => S.best >= 9 || S.stats.reforges > 0 },
   { id: 'asc', name: '飞升', show: () => S.best >= 16 || S.stats.ascends > 0 },
+  { id: 'hatch', name: '孵化', show: () => S.best >= G.HATCH_TIER || S.stats.hatches > 0 },
   { id: 'chal', name: '试炼', show: () => S.stats.ascends > 0 },
+  { id: 'codex', name: '图鉴', show: () => true },
   { id: 'ach', name: '成就', show: () => true },
   { id: 'lb', name: '排行', show: () => true },
   { id: 'set', name: '设置', show: () => true },
@@ -1885,6 +2382,8 @@ function renderTabs() {
       if (!S.seen['tab_' + t.id] && t.id !== 'shop' && t.id !== 'ach' && t.id !== 'lb' && t.id !== 'set') dot = true;
       if (t.id === 'sage' && G.reforgeGain(S) > 0 && S.stats.reforges === 0) dot = true;
       if (t.id === 'asc' && G.ascendGain(S) > 0 && S.stats.ascends === 0) dot = true;
+      if (t.id === 'hatch' && G.hatchGain(S) > 0 && S.stats.hatches === 0) dot = true;
+      if (t.id === 'codex' && S.seen.tab_codex && (S.seen.formN || 0) < G.formCount(S)) dot = true;
     }
     b.hidden = !dot;
   }
@@ -1930,7 +2429,7 @@ P.shop = {
       <div class="seg" role="group" aria-label="购买数量">${[[1, '×1'], [10, '×10'], [0, '最大']].map(([v, l]) => `<button data-act="amt" data-v="${v}" class="${buyAmt === v ? 'act' : ''}">${l}</button>`).join('')}</div></div>`;
     const groups = {};
     for (const u of G.UPG) if (upVisible(u)) (groups[u.g] = groups[u.g] || []).push(u);
-    for (const g of ['产出', '傀儡', '棋盘', '炼成']) {
+    for (const g of ['产出', '傀儡', '棋盘', '炼成', '破卵']) {
       if (!groups[g]) continue;
       h += `<h3>${g}</h3>`;
       for (const u of groups[g]) {
@@ -1960,14 +2459,14 @@ P.shop = {
 };
 /* 研究 */
 P.res = {
-  sig: () => S.res.q.map(q => q.id).join(',') + '|' + S._D.resSlots + '|' + ((S.up.expand || 0) >= 3 || S.res.lv.fold ? 1 : 0),
+  sig: () => S.res.q.map(q => q.id).join(',') + '|' + S._D.resSlots + '|' + G.RES.filter(r => !r.show || r.show(S)).map(r => r.id).join(','),
   build() {
     let h = `<p class="note">研究永久保留，按真实时间推进（离线也算）。开始时一次性支付金币；中途取消不退款。</p><div class="card"><div class="row2"><b>研究台</b><span class="nx" id="resSlots"></span></div>`;
     if (!S.res.q.length) h += '<p class="empty" style="margin:4px 0 0">研究台空着，从下方选一项开始。</p>';
     for (const q of S.res.q) h += `<div style="margin-top:8px" data-q="${q.id}"><div class="row2"><span>${esc(G.RES_MAP[q.id].name)} → Lv${(S.res.lv[q.id] || 0) + 1}</span><span class="nx num qt"></span></div><div class="prog"><i></i></div><button class="btn" style="min-height:28px;padding:3px 10px;margin-top:6px;font-size:12px" data-act="rescancel" data-id="${q.id}">取消</button></div>`;
     h += '</div>';
     for (const r of G.RES) {
-      if (r.id === 'fold' && !((S.up.expand || 0) >= 3 || S.res.lv.fold)) continue;
+      if (r.show && !r.show(S)) continue;
       h += `<div class="row" data-id="${r.id}"><div class="m"><div class="nm">${esc(r.name)}<span class="lv"></span></div><div class="ef"></div><div class="nx">${esc(r.next)} · <span class="tm"></span></div></div><button class="buy" data-act="res" data-id="${r.id}"><span class="bl"></span><b class="num"></b></button></div>`;
     }
     return h;
@@ -1995,17 +2494,17 @@ P.res = {
 };
 /* 遗物 */
 P.relic = {
-  sig: () => Object.keys(S.relic.own).map(k => k + S.relic.own[k]).join(',') + '|' + S.relic.eq.join(',') + '|' + S._D.relicSlots,
+  sig: () => Object.keys(S.relic.own).map(k => k + S.relic.own[k]).join(',') + '|' + S.relic.eq.join(',') + '|' + S._D.relicSlots + '|' + S._D.relicMax,
   build() {
     const D = S._D;
     let h = `<div class="card"><div class="row2"><div><div class="nx">余烬</div><div class="big num" id="emb"></div></div><button class="btn primary" data-act="roll" id="rollBtn">开启秘匣</button></div>
-      <p class="note" style="margin:8px 0 0">余烬来自重铸、熔炼紫晶（2¹²）及以上的方块，以及陨星。重复获得的遗物会升级，最高 ${G.RELIC_MAX} 级。</p></div>
+      <p class="note" style="margin:8px 0 0">余烬来自重铸、熔炼紫晶（2¹²）及以上的方块，以及陨星。重复获得的遗物会升级，最高 ${D.relicMax} 级。</p></div>
       <h3>已装备 ${S.relic.eq.length} / ${D.relicSlots}</h3><div class="relics">`;
     const sorted = G.RELICS.slice().sort((a, b) => (S.relic.own[b.id] ? 1 : 0) - (S.relic.own[a.id] ? 1 : 0) || a.r - b.r);
     for (const r of sorted) {
       const L = S.relic.own[r.id] || 0, eq = S.relic.eq.indexOf(r.id) >= 0;
       if (!L) { h += `<div class="relic r${r.r} unk"><span class="rn">未发现</span><span class="rr">${G.RARITY[r.r]}</span></div>`; continue; }
-      h += `<div class="relic r${r.r}${eq ? ' eq' : ''}"><span class="rn">${esc(r.name)}</span><span class="rr">${G.RARITY[r.r]} · Lv${L}/${G.RELIC_MAX}</span><span>${esc(r.d(L))}</span>
+      h += `<div class="relic r${r.r}${eq ? ' eq' : ''}"><span class="rn">${esc(r.name)}</span><span class="rr">${G.RARITY[r.r]} · Lv${L}/${D.relicMax}</span><span>${esc(r.d(L))}</span>
         <button data-act="equip" data-id="${r.id}"${!eq && S.relic.eq.length >= D.relicSlots ? ' disabled' : ''}>${eq ? '卸下' : S.relic.eq.length >= D.relicSlots ? '槽位已满' : '装备'}</button></div>`;
     }
     return h + '</div>';
@@ -2013,8 +2512,8 @@ P.relic = {
   update() {
     setText('emb', fmt(S.relic.embers));
     const b = $('#rollBtn'); if (!b) return;
-    const c = G.rollCost(S), all = G.RELICS.every(r => (S.relic.own[r.id] || 0) >= G.RELIC_MAX);
-    const t = all ? '已集齐' : '开启秘匣 · ' + fmt(c) + ' 余烬';
+    const c = G.rollCost(S), all = G.relicAvail(S).length === 0;
+    const t = all ? '暂时集齐了' : '开启秘匣：' + fmt(c) + ' 余烬';
     if (b.textContent !== t) b.textContent = t;
     b.disabled = all || S.relic.embers < c;
   },
@@ -2066,7 +2565,7 @@ P.asc = {
       <div class="card"><span>以太 <b class="num" id="asAe"></b></span></div>`;
     if (S.aeu.autoRef) {
       h += `<div class="card"><div class="toggle-row" style="border:0;padding-top:0"><span>自动重铸</span><label class="ab"><input type="checkbox" data-act="autoref"${S.autoRef.on ? ' checked' : ''}>启用</label></div>
-        <div class="row2"><span class="nx">当可得贤者石达到现有的</span><div class="seg">${[[2, '2 倍'], [5, '5 倍'], [20, '20 倍'], [200, '200 倍']].map(([v, l]) => `<button data-act="autorefx" data-v="${v}" class="${S.autoRef.x === v ? 'act' : ''}">${l}</button>`).join('')}</div></div><p class="note" style="margin:6px 0 0">试炼中不会自动重铸。</p></div>`;
+        <div class="row2"><span class="nx">当一次重铸能让本次飞升累计的贤者石变为原来的</span><div class="seg">${[[2, '2 倍'], [5, '5 倍'], [20, '20 倍'], [200, '200 倍']].map(([v, l]) => `<button data-act="autorefx" data-v="${v}" class="${S.autoRef.x === v ? 'act' : ''}">${l}</button>`).join('')}</div></div><p class="note" style="margin:6px 0 0">试炼中不会自动重铸。</p></div>`;
     }
     return h + '<h3>以太矩阵</h3>' + prestigeRows(G.AEU, 'aeu');
   },
@@ -2077,13 +2576,90 @@ P.asc = {
     updPrestigeRows(pane, G.AEU, S.aeu, S.ae, '以太');
   },
 };
+/* 孵化 */
+P.hatch = {
+  sig: () => [S.bestHatch >= G.HATCH_TIER ? 1 : 0, S.shu.nest ? 1 : 0, S.autoAsc.on, S.autoAsc.x, S.shu.wuwei ? 1 : 0, S.wuwei.psu, S.wuwei.aeu].join('|'),
+  build() {
+    let h = `<div class="card"><div class="nx">孵化</div>`;
+    if (S.bestHatch < G.HATCH_TIER) h += `<p style="margin:4px 0">在本次孵化周期内炼成 <b>${esc(tierFull(G.HATCH_TIER))}</b> 后可孵化。本周期最高：<b id="htBest"></b></p>`;
+    else h += `<div class="row2"><div>可得 <span class="big num" id="htGain"></span> 卵壳<div class="nx" id="htNext"></div></div><button class="btn primary" data-act="hatch">孵化</button></div>`;
+    h += `<p class="note" style="margin:8px 0 0">孵化会清空以太、以太矩阵（便利类升级、起源、指数炼成和「胎记」护住的除外）、贤者石、贤者之道和本轮进度。研究、遗物、试炼、成就、棋谱、历法与壳纹永久保留。卵壳随本周期的最高方块增长：每高一级，×1.45。</p></div>
+      <div class="card"><div class="row2"><span>卵壳 <b class="num" id="htSh"></b></span><span class="nx" id="htTot"></span></div></div>`;
+    if (S.shu.nest) {
+      h += `<div class="card"><div class="toggle-row" style="border:0;padding-top:0"><span>扶摇：自动飞升</span><label class="ab"><input type="checkbox" data-act="autoasc"${S.autoAsc.on ? ' checked' : ''}>启用</label></div>
+        <div class="row2"><span class="nx">当一次飞升能让本周期累计的以太变为原来的</span><div class="seg">${[[2, '2 倍'], [3, '3 倍'], [5, '5 倍'], [10, '10 倍']].map(([v, l]) => `<button data-act="autoascx" data-v="${v}" class="${S.autoAsc.x === v ? 'act' : ''}">${l}</button>`).join('')}</div></div><p class="note" style="margin:6px 0 0">试炼中不会自动飞升。</p></div>`;
+    }
+    if (S.shu.wuwei) {
+      h += `<div class="card"><div class="nx">无为：自动购买</div>
+        <div class="toggle-row"><span>贤者之道</span><label class="ab"><input type="checkbox" data-act="wuwei" data-k="psu"${S.wuwei.psu ? ' checked' : ''}>自动</label></div>
+        <div class="toggle-row" style="border:0"><span>以太矩阵</span><label class="ab"><input type="checkbox" data-act="wuwei" data-k="aeu"${S.wuwei.aeu ? ' checked' : ''}>自动</label></div>
+        <p class="note" style="margin:2px 0 0">总是先买最便宜的一项。自动购买贤者之道会花掉贤者石，「石之加护」也随之变弱。</p></div>`;
+    }
+    return h + '<h3>壳纹</h3>' + prestigeRows(G.SHU, 'shu');
+  },
+  update(pane) {
+    setText('htBest', G.tierName(S.bestHatch) || '—');
+    setText('htGain', fmt(G.hatchGain(S)));
+    setText('htNext', S.bestHatch >= G.HATCH_TIER ? '再炼成' + G.tierName(S.bestHatch + 1) + '，卵壳 ×1.45' : '');
+    setText('htSh', fmt(S.sh));
+    setText('htTot', '累计 ' + fmt(S.shTotal) + '，孵化 ' + S.stats.hatches + ' 次');
+    updPrestigeRows(pane, G.SHU, S.shu, S.sh, '壳');
+  },
+};
+/* 图鉴 */
+let codexSeg = 'tier';
+const ARCS = [[1, '凡金'], [8, '宝石'], [14, '天象'], [18, '玄理'], [21, '开辟'], [30, '卷二 · 破卵'], [32, '三魂'], [35, '山海'], [41, '丹炉'], [46, '庄周'], [50, '终章'], [51, '芥子']];
+function codexRow(t, known) {
+  if (!known) return `<div class="codex-row unk"><div class="sw unk"><div class="face"><span class="v">？</span></div></div><div><div class="cn">下一阶<small>${tierShort(t)}</small></div><div class="cl">尚未炼成。合成两块${esc(G.tierName(t - 1))}，便知分晓。</div></div></div>`;
+  const L = tileLabel(t);
+  return `<div class="codex-row"><div class="sw t${Math.min(t, 60)}"><div class="face"><span class="v d${L.d}">${L.v}</span></div></div><div><div class="cn">${esc(G.tierName(t))}<small>${tierShort(t)}</small></div><div class="cl">${esc(G.tierLore(t))}</div></div></div>`;
+}
+P.codex = {
+  sig: () => codexSeg + '|' + S.best + '|' + G.formCount(S) + '|' + (S.cal.on ? S.cal.seen + ':' + G.termIdx(S) : 'x') + '|' + (S.res.lv.pu || 0) + '|' + relicKey(),
+  build() {
+    S.seen.formN = G.formCount(S);
+    let h = `<div class="seg" role="group" aria-label="图鉴分类" style="margin-bottom:10px">${[['tier', '方块谱'], ['form', '棋谱'], ['cal', '节气']].map(([v, l]) => `<button data-act="codex" data-v="${v}" class="${codexSeg === v ? 'act' : ''}">${l}</button>`).join('')}</div>`;
+    if (codexSeg === 'tier') {
+      const top = Math.max(1, Math.min(S.best, 60));
+      h += `<p class="note">已炼成 ${Math.min(S.best, G.FINAL_TIER)} / ${G.FINAL_TIER} 阶。每一阶都有来历。</p>`;
+      for (let t = 1; t <= top; t++) {
+        const arc = ARCS.find(a => a[0] === t); if (arc) h += `<div class="codex-arc">${esc(arc[1])}</div>`;
+        h += codexRow(t, true);
+      }
+      if (S.best < G.FINAL_TIER) {
+        h += codexRow(S.best + 1, false);
+        const rest = G.FINAL_TIER - S.best - 1;
+        if (rest > 0) h += `<p class="empty">还有 ${rest} 阶藏在更深处。</p>`;
+      }
+    } else if (codexSeg === 'form') {
+      const n = G.formCount(S), per = 1.04 + 0.01 * (S.res.lv.pu || 0);
+      h += `<div class="card"><div class="row2"><span>已录 <b class="num">${n}</b> / ${G.FORMS.length}</span><span>产出 <b class="num">${G.xm(Math.pow(per, n))}</b></span></div><p class="note" style="margin:6px 0 0">棋盘上一旦出现特定的形状，就会被记进棋谱，每种产出 ×${per.toFixed(2)}，永久有效。傀儡偶尔会碰巧摆出来，有几种只能亲手摆。没录到的只给一句谜面。</p></div><div class="forms">`;
+      for (const f of G.FORMS) { const ok = S.form[f.id]; h += `<div class="form${ok ? ' ok' : ''}"><b>${ok ? esc(f.name) : '未录'}</b>${esc(ok ? f.desc : f.hint)}</div>`; }
+      h += '</div>';
+    } else {
+      if (!S.cal.on) h += `<p class="note">首次飞升之后，历法开始运转：二十四个节气轮流当值，各有各的规矩。</p>`;
+      else {
+        const ti = G.termIdx(S), k = S._D.termK;
+        let seen = 0; for (let i = 0; i < 24; i++) if (S.cal.seen & (1 << i)) seen++;
+        h += `<div class="card"><div class="row2"><span>当值：<b class="serif">${esc(G.TERMS[ti].name)}</b></span><span class="nx">已历 ${seen} / 24</span></div><p class="note" style="margin:6px 0 0">每个节气当值 5 分钟，只在页面打开时走；一年大约两小时。${k > 1 ? '罗盘让节气效果增强了 ' + Math.round((k - 1) * 100) + '%。' : ''}${S.shu.shishi ? '「授时」让你每 10 分钟可以拨一次历。' : ''}</p></div><div class="cal">`;
+        G.TERMS.forEach((T, i) => { h += `<div class="term-card${i === ti ? ' cur' : ''}${S.cal.seen & (1 << i) ? ' seen' : ''}"><b>${esc(T.name)}</b>${esc(T.d(k))}</div>`; });
+        h += '</div>';
+      }
+    }
+    return h;
+  },
+};
+function relicKey() { return S.relic.eq.join(','); }
 /* 试炼 */
 P.chal = {
-  sig: () => (S.aeu.trial ? 1 : 0) + '|' + (S.chal.cur || '') + '|' + JSON.stringify(S.chal.done),
+  sig: () => (S.aeu.trial ? 1 : 0) + '|' + (S.chal.cur || '') + '|' + JSON.stringify(S.chal.done) + '|' + (S.shu.gate ? 1 : 0) + '|' + S.stats.hatches,
   build() {
     if (!S.aeu.trial) return `<p class="note">在「飞升」页用 3 以太开启「试炼之门」后，这里会出现八项试炼。</p>`;
-    let h = `<p class="note">进入试炼会立即重铸（能拿到的贤者石照常结算），然后在限制下开始新的一轮。达成目标即完成，限制解除，本轮可以继续。每项试炼有三档，奖励逐档叠加。已完成 ${G.chalTotal(S)}/24。</p>`;
-    for (const c of G.CHAL) {
+    const vis = G.chalVisible(S);
+    let h = `<p class="note">进入试炼会立即重铸（能拿到的贤者石照常结算），然后在限制下开始新的一轮。达成目标即完成，限制解除，本轮可以继续。每项试炼有三档，奖励逐档叠加。已完成 ${G.chalTotal(S)}/${vis.length * 3}。</p>`;
+    if (S.stats.hatches > 0 && !S.shu.gate) h += `<p class="note">壳纹「天劫之门」可以开启四项天劫试炼。</p>`;
+    for (const c of vis) {
+      if (c.gate && c === vis.find(x => x.gate)) h += '<h3>天劫</h3>';
       const d = S.chal.done[c.id] || 0, cur = S.chal.cur === c.id, goal = G.chalGoal(S, c.id);
       h += `<div class="chal${cur ? ' cur' : ''}"><div class="row2"><span class="cn">${esc(c.name)}</span>`;
       if (cur) h += `<button class="btn danger" data-act="chalquit">放弃</button>`;
@@ -2129,13 +2705,15 @@ P.set = {
         <span>滑动次数（手动）</span><span class="num">${fmt(st.moves)}（${fmt(st.manual)}）</span><span>合成次数</span><span class="num">${fmt(st.merges)}</span>
         <span>历史最高方块</span><span>${S.best ? esc(tierFull(S.best)) : '—'}</span><span>最长共鸣链 / 最高连击</span><span class="num">${st.maxChain} / ${st.maxCombo}</span>
         <span>重铸 / 飞升</span><span class="num">${st.reforges} / ${st.ascends}</span><span>熔炼 / 陨星 / 沙漏</span><span class="num">${st.smelts} / ${st.meteors} / ${st.sands}</span>
-        <span>累计贤者石 / 以太</span><span class="num">${fmt(S.psTotal)} / ${fmt(S.aeTotal)}</span></div>
+        <span>累计贤者石 / 以太</span><span class="num">${fmt(S.psTotal)} / ${fmt(S.aeTotal)}</span>
+        <span>孵化 / 累计卵壳</span><span class="num">${st.hatches} / ${fmt(S.shTotal)}</span><span>棋谱 / 芽生长</span><span class="num">${G.formCount(S)} / ${fmt(st.sprouts)}</span></div>
       <h3>玩法速览</h3>
       <div class="nx" style="font-size:13px;line-height:1.7">
       <p>方向键、WASD 或在棋盘上滑动来合并方块。每个方块每秒产出金币，等级每高一级，产出 ×3。</p>
       <p>相邻且逐级递减的方块会连成「共鸣链」（棋盘上的金线），链越长加成越高：把大方块蛇形排在角落最划算。连续合成会叠加连击。</p>
       <p>棋盘卡死时可以「疏通」：熔掉最低级的方块换金币。熔炼模式下点任意方块即可熔炼；紫晶（2¹²）及以上的方块会留下余烬，用来开启遗物秘匣。</p>
-      <p>三道门槛：合成红玉（2048）可重铸，炼成贤者石（2²⁰）可飞升，炼成宇宙卵（2³⁰）抵达当前版本的前沿。</p></div>`;
+      <p>四道门槛：合成红玉（2048）可重铸，炼成贤者石（2²⁰）可飞升，炼成宇宙卵（2³⁰）可孵化，炼成一粟（2⁵⁰）抵达卷二的尽头。</p>
+      <p>首次飞升后历法运转，二十四个节气轮流当值。棋盘上摆出特定的形状会被记进「棋谱」，谜面在「图鉴」里。带叶子的方块是芽，会自己慢慢长大。</p></div>`;
   },
 };
 
@@ -2158,6 +2736,17 @@ const ACT = {
   equip: el => { G.toggleEquip(S, el.dataset.id); paneSig = '__'; B.dirty = true; },
   psu: el => { if (G.buyPsu(S, el.dataset.id)) B.dirty = true; },
   aeu: el => { if (G.buyAeu(S, el.dataset.id)) { B.dirty = true; paneSig = '__'; tabSig = '__'; } },
+  shu: el => { if (G.buyShu(S, el.dataset.id)) { B.dirty = true; paneSig = '__'; tabSig = '__'; } },
+  hatch: () => {
+    const g = G.hatchGain(S); if (!g) return;
+    const go = () => { const got = G.doHatch(S); if (got) { toast('孵化完成：+' + fmt(got) + ' 卵壳', 'gold'); afterReset(); } };
+    const body = `<p>宇宙卵将被孵化。以太、以太矩阵（便利类升级、起源、指数炼成与「胎记」护住的除外）、贤者石、贤者之道和本轮进度都会清空，换来 <b>${fmt(g)}</b> 枚卵壳。</p><p>研究、遗物、试炼、成就、棋谱、历法与壳纹永久保留。</p>` + (S.stats.hatches === 0 ? '<p>第一次孵化后，金币攒够时工坊会陆续出现「破卵」手艺。卵壳建议先刻「卵黄」和「啼声」：前者让新方块永久高一级，后者让产出 ×10。</p>' : '');
+    confirmOr('hatch', '孵化', body, go);
+  },
+  autoasc: el => { S.autoAsc.on = el.checked; },
+  autoascx: el => { S.autoAsc.x = +el.dataset.v; paneSig = '__'; },
+  wuwei: el => { S.wuwei[el.dataset.k] = el.checked; },
+  codex: el => { codexSeg = el.dataset.v; paneSig = '__'; },
   reforge: () => {
     const g = G.reforgeGain(S); if (!g) return;
     const go = () => { const got = G.doReforge(S); if (got) { toast('重铸完成：+' + fmt(got) + ' 贤者石', 'gold'); afterReset(); } };
@@ -2218,6 +2807,7 @@ function init() {
   $('#btnBot').onclick = () => { S.bot.on = !S.bot.on; };
   $('#btnSmelt').onclick = () => { smeltMode = !smeltMode; };
   $('#btnJam').onclick = () => { const r = G.jamClear(S); if (r) { B.dirty = true; if (r.gold) toast('疏通：熔掉 ' + r.removed.length + ' 个方块，+' + fmt(r.gold) + ' 金币'); } };
+  $('#btnSkip').onclick = () => { if (G.calSkip(S)) { logic(); refreshUI(false); } };
   $('#multBox').addEventListener('toggle', () => refreshLeft());
   window.addEventListener('resize', () => { layoutBoard(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { saveLocal(); window.Cloud && Cloud.flush(); } });
@@ -2226,6 +2816,8 @@ function init() {
   setInterval(() => { saveLocal(); }, 15000);
   requestAnimationFrame(frame);
   refreshUI(true);
+  if (fresh) S.seen.v2news = 1;
+  else if (!S.seen.v2news) { S.seen.v2news = 1; newsModal(); }
   if (offSec > 90) offline(offSec);
   else if (fresh) modal('点石成金', `<p>这是一块会产金币的 2048 棋盘。</p><p>用方向键、WASD 或在棋盘上滑动来合并方块。每个方块每秒产出金币，越高级产得越多：铅 → 锡 → 铁 → 铜 → 汞 → 银 → 金……</p><p>攒够 100 金币就去「工坊」唤醒炼金傀儡，它会替你滑动。</p>`, [{ label: '开始炼金', kind: 'primary' }]);
   lastLogic = Date.now();
@@ -2239,6 +2831,6 @@ document.addEventListener('DOMContentLoaded', init);
 })();
 
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"78694dd907a245f5a9176ee8479b2a13","r":1,"spa":2}' crossorigin="anonymous"></script>
+
 </body>
 </html>
